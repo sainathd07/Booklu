@@ -1,0 +1,16 @@
+import { ChevronLeft } from "lucide-react";
+import Link from "next/link";
+import PublisherForm from "../PublisherForm";
+
+export default function NewPublisherPage() {
+  return (
+    <div>
+      <Link href="/admin/publishers" className="inline-flex items-center text-sm font-medium text-gray-500 hover:text-gray-900 mb-6">
+        <ChevronLeft className="w-4 h-4 mr-1" />
+        Back to Publishers
+      </Link>
+      <h1 className="text-2xl font-bold text-gray-900 mb-8">Add New Publisher</h1>
+      <PublisherForm />
+    </div>
+  );
+}

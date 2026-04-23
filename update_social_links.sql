@@ -1,0 +1,4 @@
+ALTER TABLE public.users
+ADD COLUMN IF NOT EXISTS instagram_url TEXT,
+ADD COLUMN IF NOT EXISTS youtube_url TEXT,
+ADD COLUMN IF NOT EXISTS twitter_url TEXT;
