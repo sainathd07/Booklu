@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import Link from "next/link";
 import { createClient } from "@/utils/supabase/server";
 import PromotionSection from "@/components/PromotionSection";
+import { getBookUrl } from "@/utils/bookUrl";
 
 export default async function Explore({ searchParams }: { searchParams: { q?: string, genre?: string, language?: string, year?: string, page?: string } }) {
   const params = await searchParams;
@@ -149,7 +150,7 @@ export default async function Explore({ searchParams }: { searchParams: { q?: st
           {bottomBooks && bottomBooks.length > 0 ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-x-4 gap-y-8 md:gap-6">
               {bottomBooks.map((book) => (
-                <Link href={`/book/${book.id}`} key={book.id} className="flex flex-col w-full group cursor-pointer">
+                <Link href={getBookUrl(book.id, book.title)} key={book.id} className="flex flex-col w-full group cursor-pointer">
                   <div className="w-full aspect-[2/3] bg-gray-300 rounded-md mb-3 shadow-sm border border-gray-200 group-hover:shadow-md transition-shadow overflow-hidden">
                     {book.cover_image_url ? (
                       <img src={book.cover_image_url} alt={book.title} className="w-full h-full object-cover" />

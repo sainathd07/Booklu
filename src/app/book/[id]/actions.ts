@@ -11,6 +11,17 @@ export async function updateBookshelfStatus(bookId: string, status: string) {
     return { error: "You must be logged in to add a book to your bookshelf." };
   }
 
+  const { data: existingReview } = await supabase
+    .from("reviews")
+    .select("id")
+    .eq("user_id", user.id)
+    .eq("book_id", bookId)
+    .maybeSingle();
+
+  if (existingReview) {
+    return { error: "You cannot change bookshelf status after submitting a review for this book." };
+  }
+
   const { error } = await supabase
     .from('bookshelves')
     .upsert({ user_id: user.id, book_id: bookId, status }, { onConflict: 'user_id, book_id' });

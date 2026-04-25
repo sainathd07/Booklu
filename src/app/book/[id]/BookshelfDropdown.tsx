@@ -1,13 +1,18 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/utils/supabase/client";
 import { updateBookshelfStatus } from "./actions";
 
 export default function BookshelfDropdown({ bookId, hasBuyLink, initialStatus }: { bookId: string, hasBuyLink: boolean, initialStatus?: string }) {
   const [isPending, setIsPending] = useState(false);
   const [currentStatus, setCurrentStatus] = useState(initialStatus || '');
   const [isOpen, setIsOpen] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const router = useRouter();
+  const supabase = createClient();
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -21,12 +26,21 @@ export default function BookshelfDropdown({ bookId, hasBuyLink, initialStatus }:
 
   const handleStatusUpdate = async (status: string) => {
     setIsPending(true);
+    setMessage(null);
+
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      setIsPending(false);
+      router.push(`/login?redirectTo=/book/${bookId}`);
+      return;
+    }
+
     const result = await updateBookshelfStatus(bookId, status);
     if (result.success) {
       setCurrentStatus(status);
       setIsOpen(false);
     } else {
-      alert(result.error);
+      setMessage(result.error || "Could not update bookshelf right now.");
     }
     setIsPending(false);
   };
@@ -43,6 +57,21 @@ export default function BookshelfDropdown({ bookId, hasBuyLink, initialStatus }:
 
   return (
     <div className="relative" ref={dropdownRef}>
+      {message && (
+        <div className="absolute -top-14 left-0 right-0 z-30 rounded-lg border border-[#8A3B43]/25 bg-white shadow-lg px-3 py-2">
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-[11px] md:text-xs text-[#8A3B43] font-medium leading-snug">{message}</p>
+            <button
+              type="button"
+              onClick={() => setMessage(null)}
+              className="text-[#8A3B43]/70 hover:text-[#8A3B43] text-xs leading-none"
+              aria-label="Dismiss message"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
       <button 
         onClick={() => setIsOpen(!isOpen)}
         className={`w-full bg-[#8A3B43] text-white font-semibold py-3.5 hover:bg-[#8A3B43]/90 transition-colors text-sm flex items-center justify-between px-5 group ${!hasBuyLink && !isOpen ? 'rounded-b-xl' : 'border-b border-white/10'}`}

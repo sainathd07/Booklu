@@ -54,6 +54,7 @@ export default function RateForm({ bookId, initialStatus, initialRating = 0, ini
         <select 
           value={status}
           onChange={(e) => setStatus(e.target.value)}
+          disabled={initialRating > 0}
           className="w-full border border-gray-300 rounded-lg p-3 text-sm focus:outline-none focus:ring-1 focus:ring-[#8A3B43] focus:border-[#8A3B43] bg-white cursor-pointer"
         >
           <option value="planning">To Read</option>
@@ -61,7 +62,11 @@ export default function RateForm({ bookId, initialStatus, initialRating = 0, ini
           <option value="completed">Completed Reading</option>
           <option value="dnf">Did not Finish</option>
         </select>
-        <p className="text-[10px] text-muted mt-1.5 ml-1">You must select &quot;Completed Reading&quot; or &quot;Did not Finish&quot; to leave a review.</p>
+        <p className="text-[10px] text-muted mt-1.5 ml-1">
+          {initialRating > 0
+            ? "Bookshelf status is locked after the first review submission."
+            : "You must select \"Completed Reading\" or \"Did not Finish\" to leave a review."}
+        </p>
       </div>
 
       <div>

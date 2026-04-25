@@ -72,7 +72,7 @@ function RequestChangesContent() {
 
       {/* Form Section */}
       <div className="w-full">
-        <h2 className="font-bold text-2xl text-foreground mb-4">Request Changes:</h2>
+        <h2 className="font-bold text-2xl text-foreground mb-4">Feedback</h2>
         
         <form onSubmit={handleSubmit} className="w-full space-y-6">
           {error && (
@@ -88,14 +88,14 @@ function RequestChangesContent() {
           {/* Top Note Box */}
           <div className="bg-transparent border border-gray-300 rounded-lg p-5 shadow-sm">
             <p className="text-sm text-foreground leading-relaxed">
-              Please fill out this form if you have the missing or incorrect information at your disposal, or if you are currently tracking this book in your library and would like us to prioritise updating the record.
+              Share your ideas for new features or report any issues you find on the website. If this feedback is about a specific book, include as many details as possible so we can investigate quickly.
             </p>
           </div>
 
           {/* Main Form Box */}
           <div className="bg-transparent border border-gray-300 rounded-lg p-5 shadow-sm flex flex-col gap-4">
             <p className="text-sm text-foreground">
-              Note: Sometimes there can be a wait time of up to 10 days before someone is available review your ticket.
+              Note: We review every submission. For complex requests, there may be a response delay.
             </p>
             
             <textarea 

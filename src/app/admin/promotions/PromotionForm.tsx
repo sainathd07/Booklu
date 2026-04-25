@@ -40,6 +40,7 @@ export default function PromotionForm({ promotion }: { promotion?: any }) {
     const formData = new FormData(e.currentTarget);
     const targetUrl = (formData.get("target_url") as string)?.trim() || "";
     const discountRaw = (formData.get("discount_percent") as string)?.trim() || "";
+    const ratingRaw = (formData.get("rating") as string)?.trim() || "";
     if (!isValidTargetUrl(targetUrl)) {
       setError("Target URL must be a relative path like /book/... or a valid http/https URL.");
       setLoading(false);
@@ -55,6 +56,17 @@ export default function PromotionForm({ promotion }: { promotion?: any }) {
         return;
       }
       discountPercent = Math.round(parsed);
+    }
+
+    let promoRating: number | null = null;
+    if (ratingRaw.length > 0) {
+      const parsed = Number(ratingRaw);
+      if (!Number.isFinite(parsed) || parsed < 0 || parsed > 5) {
+        setError("Rating must be between 0 and 5.");
+        setLoading(false);
+        return;
+      }
+      promoRating = Math.round(parsed * 10) / 10;
     }
 
     let coverUrl = (formData.get("cover_image_url") as string)?.trim() || "";
@@ -83,6 +95,7 @@ export default function PromotionForm({ promotion }: { promotion?: any }) {
         author_name: (formData.get("author_name") as string)?.trim() || null,
         cover_image_url: coverUrl || null,
         discount_percent: discountPercent,
+        rating: promoRating,
         target_url: targetUrl,
         is_active: formData.get("is_active") === "true",
       };
@@ -178,6 +191,21 @@ export default function PromotionForm({ promotion }: { promotion?: any }) {
           max={100}
           defaultValue={promotion?.discount_percent ?? ""}
           placeholder="e.g. 50"
+          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand"
+        />
+      </div>
+
+      <div className="space-y-2">
+        <label htmlFor="rating" className="text-sm font-medium text-gray-700">Promo rating (0 - 5)</label>
+        <input
+          id="rating"
+          name="rating"
+          type="number"
+          min={0}
+          max={5}
+          step="0.1"
+          defaultValue={promotion?.rating ?? ""}
+          placeholder="e.g. 4.6"
           className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand"
         />
       </div>

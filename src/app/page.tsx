@@ -21,39 +21,21 @@ async function DynamicSection({ section, supabase }: { section: any; supabase: a
     if (error) console.error("Error fetching home genres:", error);
     const items = genres || [];
     if (items.length === 0) return null;
+    const sliderItems = items.map((genre: any) => ({
+      id: genre.id,
+      title: genre.name,
+      author: "Genre",
+      cover_image_url: genre.image_url,
+      href: `/genres?q=${encodeURIComponent(genre.name)}`,
+    }));
     return (
-      <section className="pt-2">
-        <div className="mb-5 md:mb-6">
-          <h2 className="font-lora text-[22px] md:text-2xl font-bold text-foreground mb-1 tracking-tight">{section.title}</h2>
-          <p className="text-xs md:text-sm text-muted font-medium">Explore genres highlighted for the home page</p>
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4 md:gap-5">
-          {items.map((genre: any) => (
-            <Link
-              href={`/genres?q=${encodeURIComponent(genre.name)}`}
-              key={genre.id}
-              className="bg-white rounded-xl overflow-hidden shadow-sm flex flex-col items-center justify-between border border-gray-100 hover:shadow-md hover:-translate-y-1 transition-all duration-300 group"
-            >
-              <div className="h-32 sm:h-40 w-full flex items-center justify-center bg-[#EAE5DF] p-4 relative overflow-hidden">
-                {genre.image_url ? (
-                  <img
-                    src={genre.image_url}
-                    alt={genre.name}
-                    className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
-                  />
-                ) : (
-                  <div className="w-12 h-12 sm:w-16 sm:h-16 bg-white/50 rounded-full flex items-center justify-center text-2xl sm:text-3xl group-hover:scale-110 transition-transform shadow-sm">
-                    📚
-                  </div>
-                )}
-              </div>
-              <div className="bg-[#8A3B43] w-full py-3.5 px-2 text-center text-white font-lora text-lg sm:text-xl font-bold tracking-wide">
-                {genre.name}
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
+      <BookSlider
+        title={section.title}
+        subtitle="Explore genres highlighted for the home page"
+        books={sliderItems}
+        cardWidthClass="w-[180px] sm:w-[200px] md:w-[220px]"
+        mediaAspectClass="aspect-[4/3]"
+      />
     );
   }
 
@@ -66,33 +48,21 @@ async function DynamicSection({ section, supabase }: { section: any; supabase: a
     if (error) console.error("Error fetching home authors:", error);
     const items = authors || [];
     if (items.length === 0) return null;
+    const sliderItems = items.map((a: any) => ({
+      id: a.id,
+      title: a.name,
+      author: "Author",
+      cover_image_url: a.photo_url,
+      href: `/author/${a.id}`,
+    }));
     return (
-      <section className="pt-2">
-        <div className="mb-5 md:mb-6">
-          <h2 className="font-lora text-[22px] md:text-2xl font-bold text-foreground mb-1 tracking-tight">{section.title}</h2>
-          <p className="text-xs md:text-sm text-muted font-medium">Authors featured on the home page</p>
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-x-4 gap-y-8 md:gap-6">
-          {items.map((a: any) => (
-            <Link key={a.id} href={`/author/${a.id}`} className="flex flex-col w-full group">
-              <div className="w-full aspect-square bg-[#EAE5DF] flex items-center justify-center rounded-2xl mb-3 shadow-sm border border-gray-100 overflow-hidden group-hover:shadow-md group-hover:border-[#8A3B43]/25 transition-all">
-                {a.photo_url ? (
-                  <img
-                    src={a.photo_url}
-                    alt=""
-                    className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
-                  />
-                ) : (
-                  <span className="font-lora text-4xl text-[#8A3B43]/40 font-bold uppercase">{a.name?.charAt(0) || "?"}</span>
-                )}
-              </div>
-              <h3 className="font-bold text-xs md:text-sm leading-tight text-foreground truncate px-1 text-center group-hover:text-[#8A3B43] transition-colors">
-                {a.name}
-              </h3>
-            </Link>
-          ))}
-        </div>
-      </section>
+      <BookSlider
+        title={section.title}
+        subtitle="Authors featured on the home page"
+        books={sliderItems}
+        cardWidthClass="w-[150px] sm:w-[170px] md:w-[190px]"
+        mediaAspectClass="aspect-square"
+      />
     );
   }
 
@@ -105,33 +75,21 @@ async function DynamicSection({ section, supabase }: { section: any; supabase: a
     if (error) console.error("Error fetching home publishers:", error);
     const items = publishers || [];
     if (items.length === 0) return null;
+    const sliderItems = items.map((p: any) => ({
+      id: p.id,
+      title: p.name,
+      author: "Publisher",
+      cover_image_url: p.photo_url,
+      href: `/publisher/${p.id}`,
+    }));
     return (
-      <section className="pt-2">
-        <div className="mb-5 md:mb-6">
-          <h2 className="font-lora text-[22px] md:text-2xl font-bold text-foreground mb-1 tracking-tight">{section.title}</h2>
-          <p className="text-xs md:text-sm text-muted font-medium">Publishers featured on the home page</p>
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-x-4 gap-y-8 md:gap-6">
-          {items.map((p: any) => (
-            <Link key={p.id} href={`/publisher/${p.id}`} className="flex flex-col w-full group">
-              <div className="w-full aspect-[4/3] bg-[#EAE5DF] flex items-center justify-center rounded-md mb-3 shadow-sm border border-gray-100 overflow-hidden group-hover:shadow-md group-hover:border-[#8A3B43]/25 transition-all">
-                {p.photo_url ? (
-                  <img
-                    src={p.photo_url}
-                    alt=""
-                    className="w-full h-full object-contain bg-white p-2 group-hover:scale-[1.02] transition-transform duration-300"
-                  />
-                ) : (
-                  <span className="font-lora text-4xl text-[#8A3B43]/40 font-bold uppercase">{p.name?.charAt(0) || "?"}</span>
-                )}
-              </div>
-              <h3 className="font-bold text-xs md:text-sm leading-tight text-foreground truncate px-1 text-center group-hover:text-[#8A3B43] transition-colors">
-                {p.name}
-              </h3>
-            </Link>
-          ))}
-        </div>
-      </section>
+      <BookSlider
+        title={section.title}
+        subtitle="Publishers featured on the home page"
+        books={sliderItems}
+        cardWidthClass="w-[170px] sm:w-[190px] md:w-[210px]"
+        mediaAspectClass="aspect-[4/3]"
+      />
     );
   }
 

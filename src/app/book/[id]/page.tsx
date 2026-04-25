@@ -1,12 +1,58 @@
 import { createClient } from "@/utils/supabase/server";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Share, Star } from "lucide-react";
+import { ChevronLeft, ChevronRight, Star } from "lucide-react";
+import type { Metadata } from "next";
 import BookshelfDropdown from "./BookshelfDropdown";
 import RecommendButton from "./RecommendButton";
 import BuyNowDropdown from "./BuyNowDropdown";
-import PromotionSection from "@/components/PromotionSection";
 import BookSlider from "@/components/BookSlider";
+import ShareBookButton from "./ShareBookButton";
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const supabase = await createClient();
+
+  const { data: book } = await supabase
+    .from("books")
+    .select("id, title, description, cover_image_url, author:authors(name)")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (!book) {
+    return {
+      title: "Book not found | Booklu",
+      description: "This book is not available.",
+    };
+  }
+
+  const authorName = (book.author as any)?.name || "Unknown Author";
+  const title = `${book.title} by ${authorName} | Booklu`;
+  const description =
+    (book.description || "").trim() ||
+    `Discover ${book.title} by ${authorName} on Booklu. Read details, reviews, and recommendations.`;
+
+  const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://booklu.vercel.app").replace(/\/$/, "");
+  const pageUrl = `${baseUrl}/book/${book.id}`;
+
+  return {
+    title,
+    description,
+    openGraph: {
+      type: "article",
+      url: pageUrl,
+      title,
+      description,
+      images: book.cover_image_url ? [{ url: book.cover_image_url, alt: `Cover of ${book.title}` }] : undefined,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: book.cover_image_url ? [book.cover_image_url] : undefined,
+    },
+  };
+}
 
 export default async function BookPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -98,7 +144,7 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
 
   const { data: bookNewsRows } = await supabase
     .from("book_news_items")
-    .select("id, title, body, sort_order")
+    .select("id, title, body, source_url, sort_order")
     .eq("book_id", id)
     .order("sort_order", { ascending: true });
 
@@ -162,6 +208,17 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
     cover_image_url: b.cover_image_url,
   }));
 
+  const primaryFormat =
+    Array.isArray(book.available_formats) && book.available_formats.length > 0
+      ? book.available_formats[0]
+      : null;
+  const prettyFormat =
+    primaryFormat === "ebook"
+      ? "E-book"
+      : primaryFormat
+      ? `${primaryFormat.charAt(0).toUpperCase()}${primaryFormat.slice(1)}`
+      : "—";
+
   return (
     <main className="flex-grow flex flex-col bg-[#F8F5F2]">
       <div className="max-w-4xl mx-auto px-4 md:px-8 py-8 md:py-12 w-full">
@@ -209,7 +266,7 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
             <div className="mt-2">
               <h3 className="font-bold text-foreground mb-3 text-[15px] border-b border-gray-300 pb-2">Book Information</h3>
               <Link href={`/book/${book.id}/report`} className="w-full border border-gray-300 bg-white text-brand text-xs font-medium py-3.5 rounded-lg hover:bg-gray-50 shadow-sm transition-colors text-center block">
-                Update missing/incorrect<br/>information
+                Improve this<br/>Book
               </Link>
             </div>
           </div>
@@ -217,48 +274,87 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
           {/* Right Column: Book Details */}
           <div className="flex flex-col flex-grow w-full max-w-full overflow-hidden">
             
-            {/* Title & Author */}
-            <div className="mb-6 text-center md:text-left flex flex-col items-center md:items-start">
-              <h1 className="font-lora font-bold text-[28px] sm:text-3xl md:text-[40px] text-foreground mb-2 leading-[1.2] md:leading-[1.1] tracking-tight">
+            {/* Title & metadata */}
+            <div className="mb-6 text-center md:text-left flex flex-col items-center md:items-start gap-4">
+              <h1 className="font-lora font-bold text-[28px] sm:text-3xl md:text-[40px] text-foreground leading-[1.2] md:leading-[1.1] tracking-tight">
                 {book.title}
               </h1>
-              <p className="text-base md:text-lg font-bold text-foreground mb-1">
-                {book.author_id ? (
-                  <Link href={`/author/${book.author_id}`} className="hover:text-brand transition-colors">
-                    {book.author?.name || "Unknown Author"}
-                  </Link>
-                ) : (
-                  <span>{book.author?.name || "Unknown Author"}</span>
-                )}
-              </p>
-              <p className="text-[12px] md:text-[13px] text-muted mb-4 font-medium">
-                {book.release_year || '2022'} <span className="mx-1.5">•</span> {book.pages || '498'} Pages <span className="mx-1.5">•</span> {book.language || 'English'}
-                <br/>
-                <span className="text-foreground/80 mt-1.5 block">
-                  {book.publisher_id ? (
-                    <Link href={`/publisher/${book.publisher_id}`} className="hover:text-brand transition-colors">
-                      {book.publisher?.name || "Publisher"}
-                    </Link>
-                  ) : (
-                    book.publisher?.name || "—"
-                  )}
-                </span>
-                <span className="text-foreground/70 mt-1 block">
-                  ISBN: {book.isbn || "—"}
-                </span>
-              </p>
-              
+              <ShareBookButton
+                title={book.title}
+                authorName={book.author?.name || "Unknown Author"}
+              />
+
+              <div className="w-full rounded-2xl border border-gray-200/80 bg-white/90 p-4 md:p-5 shadow-sm">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-foreground/45 mb-3">Details</p>
+                <div className="flex flex-wrap gap-2 justify-center md:justify-start">
+                  <span className="inline-flex items-baseline gap-2 px-3.5 py-2 rounded-full border border-gray-200 bg-[#F8F5F2] text-[11px] shadow-sm">
+                    <span className="text-muted font-medium">Year</span>
+                    <span className="font-semibold text-foreground tabular-nums">{book.release_year ?? "—"}</span>
+                  </span>
+                  <span className="inline-flex items-baseline gap-2 px-3.5 py-2 rounded-full border border-gray-200 bg-[#F8F5F2] text-[11px] shadow-sm">
+                    <span className="text-muted font-medium">Pages</span>
+                    <span className="font-semibold text-foreground tabular-nums">{book.pages ?? "—"}</span>
+                  </span>
+                  <span className="inline-flex items-baseline gap-2 px-3.5 py-2 rounded-full border border-gray-200 bg-[#F8F5F2] text-[11px] shadow-sm">
+                    <span className="text-muted font-medium">Language</span>
+                    <span className="font-semibold text-foreground">{book.language || "—"}</span>
+                  </span>
+                  <span className="inline-flex items-baseline gap-2 px-3.5 py-2 rounded-full border border-gray-200 bg-[#F8F5F2] text-[11px] shadow-sm">
+                    <span className="text-muted font-medium">Format</span>
+                    <span className="font-semibold text-foreground">{prettyFormat}</span>
+                  </span>
+                  <span className="inline-flex items-baseline gap-2 px-3.5 py-2 rounded-full border border-gray-200 bg-[#F8F5F2] text-[11px] shadow-sm max-w-full">
+                    <span className="text-muted font-medium shrink-0">ISBN</span>
+                    <span className="font-semibold text-foreground truncate">{book.isbn || "—"}</span>
+                  </span>
+                </div>
+
+                <div className="mt-4 flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:items-center sm:gap-4">
+                  <div className="flex flex-col gap-1 min-w-0 flex-1">
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-foreground/45">Author</span>
+                    {book.author_id ? (
+                      <Link
+                        href={`/author/${book.author_id}`}
+                        className="group inline-flex w-fit max-w-full items-center gap-1.5 rounded-full border border-[#8A3B43]/25 bg-white pl-3 pr-2 py-2 text-left text-sm font-semibold text-[#8A3B43] shadow-sm transition-all hover:border-[#8A3B43]/55 hover:bg-[#8A3B43]/5 hover:shadow-md"
+                      >
+                        <span className="truncate">{book.author?.name || "Unknown Author"}</span>
+                        <ChevronRight className="h-4 w-4 shrink-0 text-[#8A3B43]/70 transition-transform group-hover:translate-x-0.5" aria-hidden />
+                      </Link>
+                    ) : (
+                      <span className="text-sm font-semibold text-foreground/80">{book.author?.name || "Unknown Author"}</span>
+                    )}
+                  </div>
+                  <div className="flex flex-col gap-1 min-w-0 flex-1">
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-foreground/45">Publisher</span>
+                    {book.publisher_id ? (
+                      <Link
+                        href={`/publisher/${book.publisher_id}`}
+                        className="group inline-flex w-fit max-w-full items-center gap-1.5 rounded-full border border-gray-300 bg-white pl-3 pr-2 py-2 text-left text-sm font-semibold text-foreground shadow-sm transition-all hover:border-[#8A3B43]/45 hover:text-[#8A3B43] hover:shadow-md"
+                      >
+                        <span className="truncate">{book.publisher?.name || "Publisher"}</span>
+                        <ChevronRight className="h-4 w-4 shrink-0 text-foreground/50 transition-transform group-hover:translate-x-0.5 group-hover:text-[#8A3B43]" aria-hidden />
+                      </Link>
+                    ) : (
+                      <span className="text-sm font-semibold text-foreground/80">{book.publisher?.name || "—"}</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
               {book.genre && book.genre.length > 0 && (
-                <div className="flex flex-wrap justify-center md:justify-start gap-2 mb-2">
-                  {book.genre.map((g: string, i: number) => (
-                    <Link 
-                      key={i} 
-                      href={`/genres?q=${encodeURIComponent(g)}`}
-                      className="px-3.5 py-1 bg-white border border-gray-200 text-gray-600 text-[11px] font-medium tracking-wide rounded-full hover:bg-gray-50 shadow-sm transition-colors lowercase"
-                    >
-                      {g}
-                    </Link>
-                  ))}
+                <div className="w-full">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-foreground/45 mb-2 text-center md:text-left">Genres</p>
+                  <div className="flex flex-wrap justify-center md:justify-start gap-2">
+                    {book.genre.map((g: string, i: number) => (
+                      <Link
+                        key={i}
+                        href={`/genres?q=${encodeURIComponent(g)}`}
+                        className="px-3.5 py-1.5 bg-white border border-gray-200 text-gray-600 text-[11px] font-medium tracking-wide rounded-full hover:bg-gray-50 shadow-sm transition-colors lowercase"
+                      >
+                        {g}
+                      </Link>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
@@ -266,7 +362,7 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
             {/* Description */}
             <div className="mb-8 bg-white border border-gray-200 rounded-xl p-5 md:p-6 shadow-sm">
               <h3 className="font-bold text-foreground mb-4 text-[15px]">Description</h3>
-              <div className="text-[13px] md:text-[14px] text-foreground/80 leading-relaxed whitespace-pre-wrap text-center max-w-[90%] mx-auto font-medium">
+              <div className="text-[13px] md:text-[14px] text-foreground/80 leading-relaxed whitespace-pre-wrap text-left md:text-justify font-medium max-h-[260px] overflow-y-auto pr-1">
                 {book.description || 'No description available for this book.'}
               </div>
             </div>
@@ -274,7 +370,7 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
             {/* Plot */}
             <div className="mb-8 bg-white border border-gray-200 rounded-xl p-5 md:p-6 shadow-sm">
               <h3 className="font-bold text-foreground mb-4 text-[15px]">Plot</h3>
-              <div className="text-[13px] md:text-[14px] text-foreground/80 leading-relaxed whitespace-pre-wrap text-center max-w-[90%] mx-auto font-medium max-h-[260px] overflow-y-auto pr-1">
+              <div className="text-[13px] md:text-[14px] text-foreground/80 leading-relaxed whitespace-pre-wrap text-left md:text-justify font-medium max-h-[260px] overflow-y-auto pr-1">
                 {book.plot || 'No plot available for this book.'}
               </div>
             </div>
@@ -289,9 +385,14 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
               ) : (
                 <div className={`flex flex-col gap-3 ${bookNews.length > 5 ? "max-h-[420px] overflow-y-auto pr-1" : ""}`}>
                   {bookNews.map((item) => (
-                    <div
+                    <a
                       key={item.id}
-                      className="border border-gray-200 rounded-xl px-4 py-3 md:px-5 md:py-3.5 bg-gray-50/80 shadow-sm hover:border-gray-300 hover:bg-white transition-colors"
+                      href={item.source_url || undefined}
+                      target={item.source_url ? "_blank" : undefined}
+                      rel={item.source_url ? "noreferrer" : undefined}
+                      className={`border border-gray-200 rounded-xl px-4 py-3 md:px-5 md:py-3.5 bg-gray-50/80 shadow-sm hover:border-gray-300 hover:bg-white transition-colors block ${
+                        item.source_url ? "cursor-pointer" : "cursor-default"
+                      }`}
                     >
                       {item.title ? (
                         <p className="text-[12px] md:text-[13px] font-bold text-foreground mb-1.5 tracking-tight">
@@ -301,7 +402,7 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
                       <p className="text-[11px] md:text-[12px] font-medium text-foreground/85 leading-relaxed whitespace-pre-wrap">
                         {item.body}
                       </p>
-                    </div>
+                    </a>
                   ))}
                 </div>
               )}
@@ -370,7 +471,11 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
                 {otherReviews.map((review, idx) => (
                   <div key={idx} className="border border-gray-100 rounded-xl p-4 bg-white hover:bg-gray-50 transition-colors">
                     <div className="flex items-center gap-3 mb-3">
-                      <div className="w-8 h-8 rounded-full overflow-hidden bg-gray-200 border border-white flex-shrink-0">
+                      <Link
+                        href={`/user/${review.user_id}`}
+                        className="w-8 h-8 rounded-full overflow-hidden bg-gray-200 border border-white flex-shrink-0 block hover:ring-2 hover:ring-[#8A3B43]/30 transition-shadow"
+                        aria-label={`View ${review.user?.display_name || review.user?.username || "user"} profile`}
+                      >
                         {review.user?.avatar_url ? (
                           <img src={review.user.avatar_url} alt={review.user.display_name} className="w-full h-full object-cover" />
                         ) : (
@@ -378,9 +483,14 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
                             {review.user?.display_name?.charAt(0) || review.user?.username?.charAt(0) || 'U'}
                           </div>
                         )}
-                      </div>
+                      </Link>
                       <div className="flex flex-col gap-0.5">
-                        <span className="text-[11px] font-bold text-foreground">{review.user?.display_name || review.user?.username || 'Anonymous'}</span>
+                        <Link
+                          href={`/user/${review.user_id}`}
+                          className="text-[11px] font-bold text-foreground hover:text-[#8A3B43] underline underline-offset-2 decoration-transparent hover:decoration-[#8A3B43]/60 transition-colors w-fit"
+                        >
+                          {review.user?.display_name || review.user?.username || 'Anonymous'}
+                        </Link>
                         <div className="flex items-center gap-1">
                           <div className="flex items-center gap-0.5">
                             {Array.from({ length: 5 }).map((_, i) => (
@@ -408,10 +518,6 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
             </div>
 
           </div>
-        </div>
-
-        <div className="mt-4 border-t border-gray-200 pt-8 md:pt-10">
-          <PromotionSection excludeBookId={book.id} />
         </div>
 
         {/* Similar Books */}

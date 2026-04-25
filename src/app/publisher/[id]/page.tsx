@@ -2,6 +2,7 @@ import { createClient } from "@/utils/supabase/server";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ChevronLeft, Building2 } from "lucide-react";
+import { getBookUrl } from "@/utils/bookUrl";
 
 export const dynamic = "force-dynamic";
 
@@ -92,7 +93,7 @@ export default async function PublisherProfilePage({ params }: { params: Promise
               {books.map((book: any) => (
                 <Link
                   key={book.id}
-                  href={`/book/${book.id}`}
+                  href={getBookUrl(book.id, book.title)}
                   className="group bg-white rounded-xl border border-gray-100 overflow-hidden shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all"
                 >
                   <div className="aspect-[2/3] bg-gray-100 relative overflow-hidden">

@@ -74,11 +74,14 @@ export default function ReportIssueForm({ bookId }: { bookId: string }) {
           <option value="">Select issue type</option>
           <option>Incorrect Title</option>
           <option>Incorrect Author</option>
-          <option>Incorrect Cover Image</option>
-          <option>Update Genres</option>
+          <option>Missing/Incorrect Publication House</option>
           <option>Missing/Incorrect Description</option>
-          <option>Incorrect Publication Details</option>
-          <option>Other</option>
+          <option>Missing/Incorrect Plot</option>
+          <option>Update Genre</option>
+          <option>Submit Latest News &amp; Announcement</option>
+          <option>Broken Buy Now Links</option>
+          <option>Submit New Buy Now Link</option>
+          <option>Others</option>
         </select>
       </div>
 

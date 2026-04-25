@@ -10,7 +10,7 @@ export default function Footer() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8 md:gap-16 text-sm text-white/80">
           <div className="space-y-3">
             <h4 className="text-white font-medium mb-4">Help Us</h4>
-            <p><Link href="/request-changes" className="hover:text-white">Request Changes</Link></p>
+            <p><Link href="/request-changes" className="hover:text-white">Feedback</Link></p>
             <p><Link href="/submit-book" className="hover:text-white">Submit a Book</Link></p>
           </div>
           <div className="space-y-3">

@@ -72,7 +72,7 @@ export default function RecommendButton({
       className={`w-full ${hasRecommended ? 'bg-green-700 hover:bg-green-800' : 'bg-[#8A3B43] hover:bg-[#8A3B43]/90'} text-white font-semibold py-3.5 transition-colors text-sm flex items-center justify-between px-5 border-b border-white/10 group rounded-t-xl disabled:opacity-70`}
     >
       <span className="tracking-wide flex items-center gap-2">
-        {hasRecommended ? 'Recommended!' : 'Recommend the book'}
+        {hasRecommended ? 'Recommended!' : 'Recommend this book'}
         <span className="text-xs bg-black/20 px-2 py-0.5 rounded-full">{count}</span>
       </span>
       <span className={`text-white text-xl pl-4 flex items-center justify-center border-l border-white/20 leading-none ${hasRecommended ? 'font-bold' : 'font-light'} group-hover:scale-110 transition-transform`}>

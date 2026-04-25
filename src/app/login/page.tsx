@@ -11,6 +11,7 @@ function LoginForm() {
   const [isPending, setIsPending] = useState(false);
   const searchParams = useSearchParams();
   const errorMessage = searchParams.get('error');
+  const infoMessage = searchParams.get('message');
 
   const handleGoogleLogin = async () => {
     const supabase = createClient();
@@ -34,6 +35,11 @@ function LoginForm() {
       {errorMessage && (
         <div className="w-full bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg mb-6 text-sm text-center">
           {errorMessage}
+        </div>
+      )}
+      {infoMessage && (
+        <div className="w-full bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded-lg mb-6 text-sm text-center">
+          {infoMessage}
         </div>
       )}
 

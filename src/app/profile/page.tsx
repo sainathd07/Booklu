@@ -4,6 +4,7 @@ import BookSlider from "@/components/BookSlider";
 import ProfileCard from "./ProfileCard";
 import { createClient } from "@/utils/supabase/server";
 import { redirect } from "next/navigation";
+import { getBookUrl } from "@/utils/bookUrl";
 
 export default async function ProfilePage() {
   const supabase = await createClient();
@@ -93,7 +94,7 @@ export default async function ProfilePage() {
               <div className="flex gap-3 overflow-x-auto scrollbar-hide">
                 {reviews && reviews.length > 0 ? (
                   reviews.slice(0, 5).map((review: any) => (
-                    <Link href={`/book/${review.book.id}`} key={review.id} className="w-[60px] h-[90px] bg-gray-200 rounded-md flex-shrink-0 border border-gray-100 shadow-sm overflow-hidden hover:shadow-md transition-shadow group relative">
+                    <Link href={getBookUrl(review.book.id, review.book.title)} key={review.id} className="w-[60px] h-[90px] bg-gray-200 rounded-md flex-shrink-0 border border-gray-100 shadow-sm overflow-hidden hover:shadow-md transition-shadow group relative">
                       {review.book.cover_image_url ? (
                         <img src={review.book.cover_image_url} alt={review.book.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                       ) : (

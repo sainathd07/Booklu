@@ -20,6 +20,26 @@ export async function submitReviewAndStatus(
     return { error: 'You can only rate a book if your bookshelf status is "Completed Reading" or "Did not Finish".' }
   }
 
+  const { data: existingReview } = await supabase
+    .from("reviews")
+    .select("id")
+    .eq("user_id", user.id)
+    .eq("book_id", bookId)
+    .maybeSingle();
+
+  if (existingReview) {
+    const { data: currentShelf } = await supabase
+      .from("bookshelves")
+      .select("status")
+      .eq("user_id", user.id)
+      .eq("book_id", bookId)
+      .maybeSingle();
+
+    if (currentShelf?.status && currentShelf.status !== status) {
+      return { error: 'You cannot change bookshelf status after submitting a review for this book.' };
+    }
+  }
+
   // Update or insert bookshelf status
   const { error: bookshelfError } = await supabase
     .from('bookshelves')

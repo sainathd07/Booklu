@@ -1,6 +1,6 @@
 "use client";
 
-import { Search, User, X } from "lucide-react";
+import { Menu, Search, User, X } from "lucide-react";
 import Link from "next/link";
 import { type User as SupabaseUser } from "@supabase/supabase-js";
 import { logout } from "@/app/auth/actions";
@@ -73,12 +73,20 @@ export default function Navbar({ user, profile }: { user: SupabaseUser | null, p
             <div className="flex items-center gap-3 ml-1 md:ml-0 shrink-0">
               <Link href="/login" className="text-sm font-medium hover:text-white/80 transition-colors hidden sm:block">Log in</Link>
               <Link href="/signup" className="text-sm font-medium bg-white text-brand px-4 py-1.5 rounded-full hover:bg-white/90 transition-colors shadow-sm">Sign up</Link>
+              <button
+                type="button"
+                onClick={() => setIsMobileNavOpen(true)}
+                className="w-8 h-8 rounded-md border border-white flex items-center justify-center md:hidden hover:bg-white/10 transition-colors"
+                aria-label="Open navigation menu"
+              >
+                <Menu className="w-4 h-4" />
+              </button>
             </div>
           )}
         </div>
       </header>
 
-      {isLoggedIn && isMobileNavOpen && (
+      {isMobileNavOpen && (
         <>
           <button
             type="button"
@@ -100,9 +108,20 @@ export default function Navbar({ user, profile }: { user: SupabaseUser | null, p
             </div>
 
             <nav className="flex flex-col gap-1 text-sm">
-              <Link href="/profile" className="px-3 py-2.5 rounded-md hover:bg-white/10" onClick={() => setIsMobileNavOpen(false)}>
-                Profile
-              </Link>
+              {isLoggedIn ? (
+                <Link href="/profile" className="px-3 py-2.5 rounded-md hover:bg-white/10" onClick={() => setIsMobileNavOpen(false)}>
+                  Profile
+                </Link>
+              ) : (
+                <>
+                  <Link href="/login" className="px-3 py-2.5 rounded-md hover:bg-white/10" onClick={() => setIsMobileNavOpen(false)}>
+                    Log in
+                  </Link>
+                  <Link href="/signup" className="px-3 py-2.5 rounded-md hover:bg-white/10" onClick={() => setIsMobileNavOpen(false)}>
+                    Sign up
+                  </Link>
+                </>
+              )}
               {navLinks.map((item) => (
                 <Link
                   key={item.href}
@@ -113,16 +132,18 @@ export default function Navbar({ user, profile }: { user: SupabaseUser | null, p
                   {item.label}
                 </Link>
               ))}
-              <button
-                type="button"
-                onClick={() => {
-                  setIsMobileNavOpen(false);
-                  logout();
-                }}
-                className="text-left px-3 py-2.5 rounded-md hover:bg-white/10"
-              >
-                Log out
-              </button>
+              {isLoggedIn ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMobileNavOpen(false);
+                    logout();
+                  }}
+                  className="text-left px-3 py-2.5 rounded-md hover:bg-white/10"
+                >
+                  Log out
+                </button>
+              ) : null}
             </nav>
           </aside>
         </>

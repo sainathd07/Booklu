@@ -55,6 +55,7 @@ export default async function AdminPromotions({ searchParams }: { searchParams: 
             <thead>
               <tr className="bg-gray-50 border-b border-gray-200">
                 <th className="py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Promo</th>
+                <th className="py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Rating</th>
                 <th className="py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Discount</th>
                 <th className="py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Target URL</th>
                 <th className="py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
@@ -78,6 +79,7 @@ export default async function AdminPromotions({ searchParams }: { searchParams: 
                         </div>
                       </div>
                     </td>
+                    <td className="py-3 px-4 text-sm text-gray-700">{promo.rating != null ? Number(promo.rating).toFixed(1) : "—"}</td>
                     <td className="py-3 px-4 text-sm text-gray-700">{promo.discount_percent ?? 0}%</td>
                     <td className="py-3 px-4 text-xs text-blue-700 max-w-[260px] truncate">
                       <a href={promo.target_url} target="_blank" rel="noreferrer" className="hover:underline">
@@ -110,7 +112,7 @@ export default async function AdminPromotions({ searchParams }: { searchParams: 
                 ))
               ) : (
                 <tr>
-                  <td colSpan={5} className="py-8 px-4 text-center text-sm text-gray-500">
+                  <td colSpan={6} className="py-8 px-4 text-center text-sm text-gray-500">
                     {rawQ ? "No promotions match your search." : "No promotions yet. Add one to show in promo sections."}
                   </td>
                 </tr>

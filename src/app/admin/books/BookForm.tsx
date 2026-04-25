@@ -18,7 +18,7 @@ export default function BookForm({
   publishers: any[],
   customSections?: any[],
   initialSelectedSections?: string[],
-  initialNewsItems?: { id?: string; title: string | null; body: string; sort_order?: number }[],
+  initialNewsItems?: { id?: string; title: string | null; body: string; source_url?: string | null; sort_order?: number }[],
 }) {
   const router = useRouter();
   const supabase = createClient();
@@ -35,24 +35,30 @@ export default function BookForm({
 
   const [selectedSections, setSelectedSections] = useState<string[]>(initialSelectedSections);
 
-  const [newsItems, setNewsItems] = useState<{ title: string; body: string }[]>(
+  const formatDefault =
+    Array.isArray(book?.available_formats) && book.available_formats.length > 0
+      ? book.available_formats[0]
+      : "";
+
+  const [newsItems, setNewsItems] = useState<{ title: string; body: string; source_url?: string }[]>(
     initialNewsItems && initialNewsItems.length > 0
       ? initialNewsItems.map((n) => ({
           title: (n.title || "").trim(),
           body: (n.body || "").trim(),
+          source_url: (n.source_url || "").trim(),
         }))
       : []
   );
 
   const addNewsItem = () => {
-    setNewsItems([...newsItems, { title: "", body: "" }]);
+    setNewsItems([...newsItems, { title: "", body: "", source_url: "" }]);
   };
 
   const removeNewsItem = (index: number) => {
     setNewsItems(newsItems.filter((_, i) => i !== index));
   };
 
-  const updateNewsItem = (index: number, field: "title" | "body", value: string) => {
+  const updateNewsItem = (index: number, field: "title" | "body" | "source_url", value: string) => {
     const next = [...newsItems];
     next[index] = { ...next[index], [field]: value };
     setNewsItems(next);
@@ -135,6 +141,9 @@ export default function BookForm({
       // Filter out empty buy links
       const validBuyLinks = buyLinks.filter(link => link.url.trim() !== "");
 
+      const selectedFormat = (formData.get("format") as string | null)?.trim() || "";
+      const availableFormats = selectedFormat ? [selectedFormat] : null;
+
       const data = {
         title: formData.get("title"),
         description: formData.get("description"),
@@ -151,6 +160,7 @@ export default function BookForm({
         buy_link: validBuyLinks.length > 0 ? validBuyLinks[0].url : null, // Fallback for legacy code
         is_featured: formData.get("is_featured") === "true",
         is_latest_arrival: formData.get("is_latest_arrival") === "true",
+        available_formats: availableFormats,
       };
 
       let bookId = book?.id;
@@ -211,6 +221,7 @@ export default function BookForm({
           .map((n) => ({
             title: n.title.trim() || null,
             body: n.body.trim(),
+            source_url: n.source_url?.trim() || null,
           }))
           .filter((n) => n.body.length > 0);
 
@@ -219,6 +230,7 @@ export default function BookForm({
             book_id: bookId,
             title: n.title,
             body: n.body,
+            source_url: n.source_url,
             sort_order: i,
           }));
           const { error: newsInsertError } = await supabase.from("book_news_items").insert(rows);
@@ -382,6 +394,26 @@ export default function BookForm({
               placeholder="978-3-16-148410-0"
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand"
             />
+          </div>
+
+          <div className="space-y-3 sm:col-span-2">
+            <div>
+              <label htmlFor="format" className="text-sm font-medium text-gray-700">Format</label>
+              <p className="text-xs text-gray-500 mt-0.5">
+                This appears on the public book details section.
+              </p>
+            </div>
+            <select
+              id="format"
+              name="format"
+              defaultValue={formatDefault}
+              className="w-full max-w-xs px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand bg-white"
+            >
+              <option value="">Not specified</option>
+              <option value="paperback">Paperback</option>
+              <option value="ebook">E-book</option>
+              <option value="hardcover">Hardcover</option>
+            </select>
           </div>
 
           <div className="space-y-4 sm:col-span-2 flex flex-col justify-end pt-2">
@@ -550,6 +582,16 @@ export default function BookForm({
                     onChange={(e) => updateNewsItem(index, "body", e.target.value)}
                     rows={3}
                     placeholder="Announcement or news copy…"
+                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand bg-white"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-gray-600">Card link (optional)</label>
+                  <input
+                    type="url"
+                    value={item.source_url || ""}
+                    onChange={(e) => updateNewsItem(index, "source_url", e.target.value)}
+                    placeholder="https://source-or-event-link.com"
                     className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand bg-white"
                   />
                 </div>

@@ -3,8 +3,25 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useRef } from "react";
+import { getBookUrl } from "@/utils/bookUrl";
 
-export default function BookSlider({ title, subtitle, books, hideText = false }: { title: string, subtitle?: string, books: { id?: string, title: string, author?: string, cover_image_url?: string }[], hideText?: boolean }) {
+type SliderItem = { id?: string; title: string; author?: string; cover_image_url?: string };
+
+export default function BookSlider({
+  title,
+  subtitle,
+  books,
+  hideText = false,
+  cardWidthClass,
+  mediaAspectClass,
+}: {
+  title: string;
+  subtitle?: string;
+  books: SliderItem[];
+  hideText?: boolean;
+  cardWidthClass?: string;
+  mediaAspectClass?: string;
+}) {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const scroll = (direction: 'left' | 'right') => {
@@ -32,8 +49,18 @@ export default function BookSlider({ title, subtitle, books, hideText = false }:
       </div>
       <div ref={scrollRef} className="flex gap-4 md:gap-5 overflow-x-auto scrollbar-hide snap-x snap-mandatory pb-4">
         {books.map((book, i) => (
-          <Link href={book.id ? `/book/${book.id}` : `/book/1?title=${encodeURIComponent(book.title || "Book")}&author=${encodeURIComponent(book.author || "Author")}`} key={book.id || i} className="flex-none w-[136px] sm:w-[140px] md:w-[160px] snap-start group cursor-pointer block">
-            <div className="w-full aspect-[2/3] bg-gray-200 rounded-lg mb-3 shadow-sm border border-gray-100 group-hover:shadow-md transition-all md:group-hover:-translate-y-1 overflow-hidden">
+          <Link
+            href={
+              (book as any).href
+                ? (book as any).href
+                : book.id
+                ? getBookUrl(book.id, book.title)
+                : `/book/1?title=${encodeURIComponent(book.title || "Book")}&author=${encodeURIComponent(book.author || "Author")}`
+            }
+            key={book.id || i}
+            className={`flex-none ${cardWidthClass || "w-[136px] sm:w-[140px] md:w-[160px]"} snap-start group cursor-pointer block`}
+          >
+            <div className={`w-full ${mediaAspectClass || "aspect-[2/3]"} bg-gray-200 rounded-lg mb-3 shadow-sm border border-gray-100 group-hover:shadow-md transition-all md:group-hover:-translate-y-1 overflow-hidden`}>
               {book.cover_image_url ? (
                 <img src={book.cover_image_url} alt={book.title} className="w-full h-full object-cover" />
               ) : (

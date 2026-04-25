@@ -33,10 +33,10 @@ export default async function EditBookPage({ params }: { params: Promise<{ id: s
     
   const selectedSections = selectedSectionsData?.map((s) => s.section_id) || [];
 
-  let initialNewsItems: { id: string; title: string | null; body: string; sort_order: number }[] = [];
+  let initialNewsItems: { id: string; title: string | null; body: string; source_url?: string | null; sort_order: number }[] = [];
   const { data: newsRows, error: newsError } = await supabase
     .from("book_news_items")
-    .select("id, title, body, sort_order")
+    .select("id, title, body, source_url, sort_order")
     .eq("book_id", id)
     .order("sort_order", { ascending: true });
   if (!newsError && newsRows) {
