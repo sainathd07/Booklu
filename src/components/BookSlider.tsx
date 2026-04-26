@@ -2,8 +2,10 @@
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRef } from "react";
 import { getBookUrl } from "@/utils/bookUrl";
+import { shouldUnoptimizeImage } from "@/utils/image";
 
 type SliderItem = { id?: string; title: string; author?: string; cover_image_url?: string };
 
@@ -60,9 +62,16 @@ export default function BookSlider({
             key={book.id || i}
             className={`flex-none ${cardWidthClass || "w-[136px] sm:w-[140px] md:w-[160px]"} snap-start group cursor-pointer block`}
           >
-            <div className={`w-full ${mediaAspectClass || "aspect-[2/3]"} bg-gray-200 rounded-lg mb-3 shadow-sm border border-gray-100 group-hover:shadow-md transition-all md:group-hover:-translate-y-1 overflow-hidden`}>
+            <div className={`w-full ${mediaAspectClass || "aspect-[2/3]"} bg-gray-200 rounded-lg mb-3 shadow-sm border border-gray-100 group-hover:shadow-md transition-all md:group-hover:-translate-y-1 overflow-hidden relative`}>
               {book.cover_image_url ? (
-                <img src={book.cover_image_url} alt={book.title} className="w-full h-full object-cover" />
+                <Image
+                  src={book.cover_image_url}
+                  alt={book.title}
+                  fill
+                  className="object-cover"
+                  sizes="(max-width: 768px) 160px, 220px"
+                  unoptimized={shouldUnoptimizeImage(book.cover_image_url)}
+                />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-muted text-[10px]">No Cover</div>
               )}

@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { Inter, Lora } from "next/font/google";
 import "./globals.css";
+import NavbarServer from "@/components/NavbarServer";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import { createClient } from "@/utils/supabase/server";
+import { Suspense } from "react";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -20,27 +21,20 @@ export const metadata: Metadata = {
   description: "A Book Community for Telugu Readers",
 };
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-
-  let profile = null;
-  if (user) {
-    const { data } = await supabase.from('users').select('avatar_url').eq('id', user.id).single();
-    profile = data;
-  }
-
   return (
     <html
       lang="en"
       className={`${inter.variable} ${lora.variable} antialiased`}
     >
       <body className="font-inter min-h-screen flex flex-col bg-background text-foreground">
-        <Navbar user={user} profile={profile} />
+        <Suspense fallback={<Navbar user={null} profile={null} />}>
+          <NavbarServer />
+        </Suspense>
         {children}
         <Footer />
       </body>

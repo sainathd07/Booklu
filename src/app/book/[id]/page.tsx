@@ -1,6 +1,7 @@
 import { createClient } from "@/utils/supabase/server";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import { ChevronLeft, ChevronRight, Star } from "lucide-react";
 import type { Metadata } from "next";
 import BookshelfDropdown from "./BookshelfDropdown";
@@ -8,6 +9,7 @@ import RecommendButton from "./RecommendButton";
 import BuyNowDropdown from "./BuyNowDropdown";
 import BookSlider from "@/components/BookSlider";
 import ShareBookButton from "./ShareBookButton";
+import { shouldUnoptimizeImage } from "@/utils/image";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
@@ -76,20 +78,34 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
     notFound();
   }
 
-  // Fetch reviews for this book
-  const { data: allReviews } = await supabase
-    .from('reviews')
-    .select(`
+  // Parallelize all remaining queries
+  const [
+    { data: allReviews },
+    { data: bookshelf },
+    { count: recCount },
+    { count: totalRecommendations },
+    { data: bookNewsRows },
+    { data: byAuthor },
+    { data: byPublisher },
+    { data: byGenre }
+  ] = await Promise.all([
+    supabase.from('reviews').select(`
       rating,
       body,
       created_at,
       user_id,
       user:users(username, display_name, avatar_url)
-    `)
-    .eq('book_id', id)
-    .order('created_at', { ascending: false });
+    `).eq('book_id', id).order('created_at', { ascending: false }),
+    user ? supabase.from('bookshelves').select('status').eq('user_id', user.id).eq('book_id', id).single() : Promise.resolve({ data: null }),
+    user ? supabase.from('book_recommendations').select('*', { count: 'exact', head: true }).eq('user_id', user.id).eq('book_id', id) : Promise.resolve({ count: 0 }),
+    supabase.from('book_recommendations').select('*', { count: 'exact', head: true }).eq('book_id', id),
+    supabase.from("book_news_items").select("id, title, body, source_url, sort_order").eq("book_id", id).order("sort_order", { ascending: true }),
+    book.author_id ? supabase.from("books").select("id, title, cover_image_url, author:authors(name)").eq("author_id", book.author_id).neq("id", id).order("created_at", { ascending: false }).limit(12) : Promise.resolve({ data: null }),
+    book.publisher_id ? supabase.from("books").select("id, title, cover_image_url, author:authors(name)").eq("publisher_id", book.publisher_id).neq("id", id).order("created_at", { ascending: false }).limit(12) : Promise.resolve({ data: null }),
+    (Array.isArray(book.genre) && book.genre.length > 0) ? supabase.from("books").select("id, title, cover_image_url, author:authors(name)").overlaps("genre", book.genre).neq("id", id).order("created_at", { ascending: false }).limit(20) : Promise.resolve({ data: null })
+  ]);
 
-  // Process reviews: calculate average, split current user's review and others
+  // Process reviews
   let averageRating = 0;
   let totalReviews = 0;
   let currentUserReview = null;
@@ -106,77 +122,29 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
     
     if (user) {
       currentUserReview = processedReviews.find(r => r.user_id === user.id) || null;
-      otherReviews = processedReviews.filter(r => r.user_id !== user.id).slice(0, 4); // Limit to a few for the preview
+      otherReviews = processedReviews.filter(r => r.user_id !== user.id).slice(0, 4);
     } else {
       otherReviews = processedReviews.slice(0, 5);
     }
   }
 
-  let currentStatus = '';
-  let hasRecommended = false;
-  if (user) {
-    const { data: bookshelf } = await supabase
-      .from('bookshelves')
-      .select('status')
-      .eq('user_id', user.id)
-      .eq('book_id', id)
-      .single();
-    
-    if (bookshelf) {
-      currentStatus = bookshelf.status;
-    }
-
-    const { count: recCount } = await supabase
-      .from('book_recommendations')
-      .select('*', { count: 'exact', head: true })
-      .eq('user_id', user.id)
-      .eq('book_id', id);
-    
-    if (recCount && recCount > 0) {
-      hasRecommended = true;
-    }
-  }
-
-  const { count: totalRecommendations } = await supabase
-    .from('book_recommendations')
-    .select('*', { count: 'exact', head: true })
-    .eq('book_id', id);
-
-  const { data: bookNewsRows } = await supabase
-    .from("book_news_items")
-    .select("id, title, body, source_url, sort_order")
-    .eq("book_id", id)
-    .order("sort_order", { ascending: true });
+  let currentStatus = bookshelf ? bookshelf.status : '';
+  let hasRecommended = recCount && recCount > 0 ? true : false;
 
   const bookNews = bookNewsRows ?? [];
 
+  // Compile similar books
   const similarBooks: any[] = [];
   const seenIds = new Set<string>([book.id]);
 
-  if (book.author_id) {
-    const { data: byAuthor } = await supabase
-      .from("books")
-      .select("id, title, cover_image_url, author:authors(name)")
-      .eq("author_id", book.author_id)
-      .neq("id", id)
-      .order("created_at", { ascending: false })
-      .limit(12);
-    (byAuthor || []).forEach((b) => {
-      if (!seenIds.has(b.id)) {
-        seenIds.add(b.id);
-        similarBooks.push(b);
-      }
-    });
-  }
+  (byAuthor || []).forEach((b) => {
+    if (!seenIds.has(b.id)) {
+      seenIds.add(b.id);
+      similarBooks.push(b);
+    }
+  });
 
-  if (similarBooks.length < 12 && book.publisher_id) {
-    const { data: byPublisher } = await supabase
-      .from("books")
-      .select("id, title, cover_image_url, author:authors(name)")
-      .eq("publisher_id", book.publisher_id)
-      .neq("id", id)
-      .order("created_at", { ascending: false })
-      .limit(12);
+  if (similarBooks.length < 12) {
     (byPublisher || []).forEach((b) => {
       if (!seenIds.has(b.id)) {
         seenIds.add(b.id);
@@ -185,14 +153,7 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
     });
   }
 
-  if (similarBooks.length < 12 && Array.isArray(book.genre) && book.genre.length > 0) {
-    const { data: byGenre } = await supabase
-      .from("books")
-      .select("id, title, cover_image_url, author:authors(name)")
-      .overlaps("genre", book.genre)
-      .neq("id", id)
-      .order("created_at", { ascending: false })
-      .limit(20);
+  if (similarBooks.length < 12) {
     (byGenre || []).forEach((b) => {
       if (!seenIds.has(b.id)) {
         seenIds.add(b.id);
@@ -208,16 +169,8 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
     cover_image_url: b.cover_image_url,
   }));
 
-  const primaryFormat =
-    Array.isArray(book.available_formats) && book.available_formats.length > 0
-      ? book.available_formats[0]
-      : null;
-  const prettyFormat =
-    primaryFormat === "ebook"
-      ? "E-book"
-      : primaryFormat
-      ? `${primaryFormat.charAt(0).toUpperCase()}${primaryFormat.slice(1)}`
-      : "—";
+  const primaryFormat = Array.isArray(book.available_formats) && book.available_formats.length > 0 ? book.available_formats[0] : null;
+  const prettyFormat = primaryFormat === "ebook" ? "E-book" : primaryFormat ? `${primaryFormat.charAt(0).toUpperCase()}${primaryFormat.slice(1)}` : "—";
 
   return (
     <main className="flex-grow flex flex-col bg-[#F8F5F2]">
@@ -235,10 +188,14 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
           <div className="w-full md:w-[240px] lg:w-[280px] flex flex-col gap-5 md:gap-6 shrink-0 md:sticky md:top-8">
             <div className="w-[180px] sm:w-[220px] md:w-full mx-auto aspect-[2/3] bg-gray-200 rounded-xl overflow-hidden shadow-lg border border-gray-100 relative">
               {book.cover_image_url ? (
-                <img 
+                <Image 
                   src={book.cover_image_url} 
                   alt={`Cover of ${book.title}`} 
-                  className="w-full h-full object-cover"
+                  fill
+                  sizes="(max-width: 768px) 220px, 280px"
+                  priority
+                  className="object-cover"
+                  unoptimized={shouldUnoptimizeImage(book.cover_image_url)}
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-muted">
@@ -439,9 +396,9 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
                   <div className="border-2 border-[#8A3B43]/30 rounded-xl p-4 bg-[#F8F5F2]/80 relative overflow-hidden">
                     <div className="absolute top-0 right-0 bg-[#8A3B43] text-white text-[9px] font-bold uppercase tracking-widest px-3 py-1 rounded-bl-lg">Your Review</div>
                     <div className="flex items-center gap-3 mb-3">
-                      <div className="w-8 h-8 rounded-full overflow-hidden bg-gray-200 border border-white flex-shrink-0">
+                      <div className="w-8 h-8 rounded-full overflow-hidden bg-gray-200 border border-white flex-shrink-0 relative">
                         {currentUserReview.user?.avatar_url ? (
-                          <img src={currentUserReview.user.avatar_url} alt="You" className="w-full h-full object-cover" />
+                          <Image src={currentUserReview.user.avatar_url} alt="You" fill className="object-cover" sizes="32px" unoptimized={shouldUnoptimizeImage(currentUserReview.user.avatar_url)} />
                         ) : (
                           <div className="w-full h-full bg-[#8A3B43] flex items-center justify-center text-white text-[10px] font-bold uppercase">
                             {currentUserReview.user?.display_name?.charAt(0) || currentUserReview.user?.username?.charAt(0) || 'U'}
@@ -473,11 +430,11 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
                     <div className="flex items-center gap-3 mb-3">
                       <Link
                         href={`/user/${review.user_id}`}
-                        className="w-8 h-8 rounded-full overflow-hidden bg-gray-200 border border-white flex-shrink-0 block hover:ring-2 hover:ring-[#8A3B43]/30 transition-shadow"
+                        className="w-8 h-8 rounded-full overflow-hidden bg-gray-200 border border-white flex-shrink-0 block hover:ring-2 hover:ring-[#8A3B43]/30 transition-shadow relative"
                         aria-label={`View ${review.user?.display_name || review.user?.username || "user"} profile`}
                       >
                         {review.user?.avatar_url ? (
-                          <img src={review.user.avatar_url} alt={review.user.display_name} className="w-full h-full object-cover" />
+                          <Image src={review.user.avatar_url} alt={review.user.display_name} fill className="object-cover" sizes="32px" unoptimized={shouldUnoptimizeImage(review.user.avatar_url)} />
                         ) : (
                           <div className="w-full h-full bg-black flex items-center justify-center text-white text-[10px] font-bold uppercase">
                             {review.user?.display_name?.charAt(0) || review.user?.username?.charAt(0) || 'U'}

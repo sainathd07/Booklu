@@ -1,13 +1,18 @@
+import { Suspense } from "react";
+import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { createClient } from "@/utils/supabase/server";
 import BookSlider from "@/components/BookSlider";
 import PromotionSection from "@/components/PromotionSection";
+import { shouldUnoptimizeImage } from "@/utils/image";
 
 export const dynamic = "force-dynamic";
 
 // Helper component to render each dynamic section
-async function DynamicSection({ section, supabase }: { section: any; supabase: any }) {
+async function DynamicSection({ section }: { section: any }) {
+  const supabase = await createClient();
+
   if (section.type === "manual_promotion") {
     return <PromotionSection />;
   }
@@ -113,7 +118,6 @@ async function DynamicSection({ section, supabase }: { section: any; supabase: a
       books = data || [];
     }
   } else if (section.type === 'dynamic_top_rated') {
-    // Fetch books with reviews to calculate average rating
     const { data, error } = await supabase.from('books').select('*, author:authors(name), reviews(rating)');
     if (error) console.error("Error fetching top rated:", error);
     if (data) {
@@ -138,7 +142,6 @@ async function DynamicSection({ section, supabase }: { section: any; supabase: a
     }
   }
 
-  // If no books exist for this section, don't render the slider
   if (books.length === 0) return null;
 
   const formattedBooks = books.map((b: any) => ({
@@ -148,7 +151,6 @@ async function DynamicSection({ section, supabase }: { section: any; supabase: a
     cover_image_url: b.cover_image_url
   }));
 
-  // Determine a subtitle based on type
   let subtitle = "";
   if (section.type === 'dynamic_top_rated') subtitle = "Highly rated by our community";
   if (section.type === 'dynamic_top_reviewed') subtitle = "The most discussed books";
@@ -165,25 +167,87 @@ async function DynamicSection({ section, supabase }: { section: any; supabase: a
   );
 }
 
-export default async function Home() {
-  const supabase = await createClient();
+function SectionSkeleton({ title }: { title?: string }) {
+  return (
+    <div className="mb-10 w-full animate-pulse">
+       {title && <div className="h-8 w-1/3 bg-gray-200 rounded mb-2"></div>}
+       <div className="h-4 w-1/4 bg-gray-200 rounded mb-6"></div>
+       <div className="flex gap-5 overflow-hidden">
+          <div className="h-48 w-[160px] bg-gray-200 rounded-lg flex-shrink-0"></div>
+          <div className="h-48 w-[160px] bg-gray-200 rounded-lg flex-shrink-0"></div>
+          <div className="h-48 w-[160px] bg-gray-200 rounded-lg flex-shrink-0 hidden sm:block"></div>
+          <div className="h-48 w-[160px] bg-gray-200 rounded-lg flex-shrink-0 hidden md:block"></div>
+       </div>
+    </div>
+  );
+}
 
-  // Try to fetch home sections. If table doesn't exist yet, gracefully fallback to an empty array.
+async function HomeSections() {
+  const supabase = await createClient();
   const { data: activeSections } = await supabase
     .from('home_sections')
     .select('*')
     .eq('is_active', true)
     .order('order_index', { ascending: true });
 
+  if (!activeSections || activeSections.length === 0) {
+    return (
+      <div className="text-center py-10 text-muted border-2 border-dashed rounded-xl bg-gray-50">
+        No active sections found. Please configure them in the Admin Dashboard.
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {activeSections.map((section: any) => (
+        <Suspense key={section.id} fallback={<SectionSkeleton title={section.title} />}>
+          <DynamicSection section={section} />
+        </Suspense>
+      ))}
+    </>
+  );
+}
+
+async function HeroImage() {
+  const supabase = await createClient();
   const { data: heroMedia } = await supabase
     .from("site_media_settings")
     .select("image_url")
     .eq("setting_key", "home_hero_image")
     .maybeSingle();
 
+  if (heroMedia?.image_url) {
+    return (
+      <Image 
+        src={heroMedia.image_url} 
+        alt="Home hero visual" 
+        fill
+        className="object-cover" 
+        priority
+        sizes="(max-width: 768px) 260px, 300px"
+        unoptimized={shouldUnoptimizeImage(heroMedia.image_url)}
+      />
+    );
+  }
+  
+  return (
+    <div className="w-full h-full bg-gray-300 flex items-center justify-center text-center px-4">
+      <span className="text-xs md:text-sm text-gray-600 font-medium">Hero image placeholder</span>
+    </div>
+  );
+}
+
+function HeroImageSkeleton() {
+  return (
+    <div className="w-full h-full bg-gray-200 animate-pulse flex items-center justify-center">
+    </div>
+  );
+}
+
+export default function Home() {
   return (
     <main className="flex-grow flex flex-col">
-      {/* Hero Section */}
       <section className="bg-hero w-full overflow-hidden">
         <div className="px-4 md:px-8 py-10 md:py-16 lg:py-20 flex flex-col md:flex-row items-center justify-between max-w-6xl mx-auto w-full gap-10 md:gap-8 lg:gap-16">
           <div className="flex-1 max-w-lg flex flex-col items-center md:items-start text-center md:text-left">
@@ -198,19 +262,13 @@ export default async function Home() {
             </Link>
           </div>
           <div className="flex-1 flex justify-center md:justify-end mt-4 md:mt-0 relative w-full max-w-sm mx-auto md:mx-0">
-            {/* Decorative background blob */}
             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[280px] h-[280px] bg-[#8A3B43]/5 rounded-full blur-3xl -z-10"></div>
             
-            {/* Tablet Mockup */}
             <div className="bg-[#8A3B43] rounded-[2rem] p-3 md:p-4 w-[240px] h-[320px] sm:w-[260px] sm:h-[350px] lg:w-[300px] lg:h-[400px] relative shadow-2xl transform rotate-3 hover:rotate-0 transition-transform duration-500">
               <div className="bg-hero w-full h-full rounded-[1.25rem] border-4 border-white/10 relative overflow-hidden">
-                {heroMedia?.image_url ? (
-                  <img src={heroMedia.image_url} alt="Home hero visual" className="w-full h-full object-cover" />
-                ) : (
-                  <div className="w-full h-full bg-gray-300 flex items-center justify-center text-center px-4">
-                    <span className="text-xs md:text-sm text-gray-600 font-medium">Hero image placeholder</span>
-                  </div>
-                )}
+                <Suspense fallback={<HeroImageSkeleton />}>
+                  <HeroImage />
+                </Suspense>
               </div>
             </div>
           </div>
@@ -218,18 +276,14 @@ export default async function Home() {
       </section>
 
       <div className="max-w-6xl mx-auto px-4 md:px-8 py-10 md:py-16 space-y-12 md:space-y-16 w-full overflow-hidden">
-        
-        {/* Dynamic Home Sections (from Admin Dashboard) */}
-        {activeSections && activeSections.length > 0 ? (
-          activeSections.map((section: any) => (
-            <DynamicSection key={section.id} section={section} supabase={supabase} />
-          ))
-        ) : (
-          <div className="text-center py-10 text-muted border-2 border-dashed rounded-xl bg-gray-50">
-            No active sections found. Please configure them in the Admin Dashboard.
-          </div>
-        )}
-
+        <Suspense fallback={
+          <>
+            <SectionSkeleton title="Loading..." />
+            <SectionSkeleton title="Loading..." />
+          </>
+        }>
+          <HomeSections />
+        </Suspense>
       </div>
     </main>
   );

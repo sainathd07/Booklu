@@ -2,9 +2,11 @@
 
 import { Menu, Search, User, X } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
 import { type User as SupabaseUser } from "@supabase/supabase-js";
 import { logout } from "@/app/auth/actions";
 import { useState } from "react";
+import { shouldUnoptimizeImage } from "@/utils/image";
 
 export default function Navbar({ user, profile }: { user: SupabaseUser | null, profile?: any }) {
   const isLoggedIn = !!user;
@@ -52,18 +54,18 @@ export default function Navbar({ user, profile }: { user: SupabaseUser | null, p
               <button
                 type="button"
                 onClick={() => setIsMobileNavOpen(true)}
-                className="w-8 h-8 rounded-full border border-white flex items-center justify-center ml-1 md:ml-0 hover:bg-white/10 transition-colors overflow-hidden bg-white/20 md:hidden"
+                className="w-8 h-8 rounded-full border border-white flex items-center justify-center ml-1 md:ml-0 hover:bg-white/10 transition-colors overflow-hidden bg-white/20 md:hidden relative"
                 aria-label="Open navigation menu"
               >
                 {profile?.avatar_url ? (
-                  <img src={profile.avatar_url} alt="Profile" className="w-full h-full object-cover" />
+                  <Image src={profile.avatar_url} alt="Profile" fill className="object-cover" sizes="32px" unoptimized={shouldUnoptimizeImage(profile.avatar_url)} />
                 ) : (
                   <User className="w-4 h-4" />
                 )}
               </button>
-              <Link href="/profile" className="w-8 h-8 rounded-full border border-white items-center justify-center ml-1 md:ml-0 hover:bg-white/10 transition-colors overflow-hidden bg-white/20 hidden md:flex">
+              <Link href="/profile" className="w-8 h-8 rounded-full border border-white items-center justify-center ml-1 md:ml-0 hover:bg-white/10 transition-colors overflow-hidden bg-white/20 hidden md:flex relative">
                 {profile?.avatar_url ? (
-                  <img src={profile.avatar_url} alt="Profile" className="w-full h-full object-cover" />
+                  <Image src={profile.avatar_url} alt="Profile" fill className="object-cover" sizes="32px" unoptimized={shouldUnoptimizeImage(profile.avatar_url)} />
                 ) : (
                   <User className="w-4 h-4" />
                 )}
