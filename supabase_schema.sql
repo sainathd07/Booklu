@@ -18,6 +18,11 @@ CREATE TABLE public.authors (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name TEXT NOT NULL,
   bio TEXT,
+  instagram_url TEXT,
+  youtube_url TEXT,
+  twitter_url TEXT,
+  facebook_url TEXT,
+  website_url TEXT,
   created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
 
@@ -25,6 +30,12 @@ CREATE TABLE public.authors (
 CREATE TABLE public.publishers (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name TEXT NOT NULL,
+  bio TEXT,
+  instagram_url TEXT,
+  youtube_url TEXT,
+  twitter_url TEXT,
+  facebook_url TEXT,
+  website_url TEXT,
   created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
 

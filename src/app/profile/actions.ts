@@ -43,6 +43,7 @@ export async function updateProfile(formData: FormData) {
   const newYoutube = formData.get('youtube_url') as string
   const newTwitter = formData.get('twitter_url') as string
   const newFacebook = formData.get('facebook_url') as string
+  const newWebsite = formData.get('website_url') as string
 
   const now = new Date()
 
@@ -57,6 +58,16 @@ export async function updateProfile(formData: FormData) {
   }
   if (!isValidPlatformUrl(newFacebook?.trim(), ['facebook.com', 'fb.com'])) {
     return { error: 'Facebook link must be a valid Facebook URL.' }
+  }
+  if (newWebsite?.trim()) {
+    try {
+      const website = new URL(newWebsite.trim())
+      if (!['http:', 'https:'].includes(website.protocol)) {
+        return { error: 'Website link must be a valid URL.' }
+      }
+    } catch {
+      return { error: 'Website link must be a valid URL.' }
+    }
   }
 
   // 1. Check Name Limits (Once per 7 days)
@@ -119,6 +130,10 @@ export async function updateProfile(formData: FormData) {
 
   if (newFacebook !== null && newFacebook !== profile.facebook_url) {
     updates.facebook_url = newFacebook?.trim()
+  }
+
+  if (newWebsite !== null && newWebsite !== profile.website_url) {
+    updates.website_url = newWebsite?.trim()
   }
 
   if (Object.keys(updates).length > 0) {

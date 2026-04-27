@@ -5,7 +5,13 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
 import { Upload } from "lucide-react";
 
-export default function HeroMediaForm({ initialImageUrl }: { initialImageUrl?: string | null }) {
+export default function HeroMediaForm({
+  initialImageUrl,
+  initialHeroLink,
+}: {
+  initialImageUrl?: string | null;
+  initialHeroLink?: string | null;
+}) {
   const router = useRouter();
   const supabase = createClient();
   const [loading, setLoading] = useState(false);
@@ -28,6 +34,7 @@ export default function HeroMediaForm({ initialImageUrl }: { initialImageUrl?: s
 
     const formData = new FormData(e.currentTarget);
     let imageUrl = ((formData.get("image_url") as string) || "").trim();
+    const heroLink = ((formData.get("hero_link") as string) || "").trim();
 
     try {
       if (imageFile) {
@@ -48,15 +55,22 @@ export default function HeroMediaForm({ initialImageUrl }: { initialImageUrl?: s
         imageUrl = publicUrlData.publicUrl;
       }
 
+      const now = new Date().toISOString();
       const { error: upsertError } = await supabase.from("site_media_settings").upsert(
-        {
-          setting_key: "home_hero_image",
-          image_url: imageUrl || null,
-          updated_at: new Date().toISOString(),
-        },
+        [
+          {
+            setting_key: "home_hero_image",
+            image_url: imageUrl || null,
+            updated_at: now,
+          },
+          {
+            setting_key: "home_hero_link",
+            image_url: heroLink || null,
+            updated_at: now,
+          },
+        ],
         { onConflict: "setting_key" }
       );
-
       if (upsertError) throw upsertError;
 
       router.refresh();
@@ -105,6 +119,21 @@ export default function HeroMediaForm({ initialImageUrl }: { initialImageUrl?: s
             </p>
           </div>
         </div>
+      </div>
+
+      <div className="space-y-2">
+        <label htmlFor="hero_link" className="text-sm font-medium text-gray-700">
+          Hero click-through link (optional)
+        </label>
+        <input
+          id="hero_link"
+          name="hero_link"
+          type="url"
+          defaultValue={initialHeroLink || ""}
+          placeholder="https://..."
+          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand"
+        />
+        <p className="text-[11px] text-gray-500">When set, clicking the homepage hero card opens this link.</p>
       </div>
 
       <div className="pt-4 flex justify-end border-t border-gray-200">

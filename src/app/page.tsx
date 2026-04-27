@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
@@ -211,30 +211,55 @@ async function HomeSections() {
 
 async function HeroImage() {
   const supabase = await createClient();
-  const { data: heroMedia } = await supabase
+  const { data: heroImage } = await supabase
     .from("site_media_settings")
     .select("image_url")
     .eq("setting_key", "home_hero_image")
     .maybeSingle();
+  const { data: heroLink } = await supabase
+    .from("site_media_settings")
+    .select("image_url")
+    .eq("setting_key", "home_hero_link")
+    .maybeSingle();
 
-  if (heroMedia?.image_url) {
+  const href = heroLink?.image_url?.trim();
+  const isExternal = !!href && /^https?:\/\//i.test(href);
+  const Wrapper = ({ children }: { children: ReactNode }) =>
+    href ? (
+      <a
+        href={href}
+        target={isExternal ? "_blank" : undefined}
+        rel={isExternal ? "noreferrer" : undefined}
+        className="block w-full h-full"
+      >
+        {children}
+      </a>
+    ) : (
+      <>{children}</>
+    );
+
+  if (heroImage?.image_url) {
     return (
-      <Image 
-        src={heroMedia.image_url} 
-        alt="Home hero visual" 
-        fill
-        className="object-cover" 
-        priority
-        sizes="(max-width: 768px) 260px, 300px"
-        unoptimized={shouldUnoptimizeImage(heroMedia.image_url)}
-      />
+      <Wrapper>
+        <Image 
+          src={heroImage.image_url} 
+          alt="Home hero visual" 
+          fill
+          className="object-cover" 
+          priority
+          sizes="(max-width: 768px) 100vw, 560px"
+          unoptimized={shouldUnoptimizeImage(heroImage.image_url)}
+        />
+      </Wrapper>
     );
   }
   
   return (
-    <div className="w-full h-full bg-gray-300 flex items-center justify-center text-center px-4">
-      <span className="text-xs md:text-sm text-gray-600 font-medium">Hero image placeholder</span>
-    </div>
+    <Wrapper>
+      <div className="w-full h-full bg-gray-300 flex items-center justify-center text-center px-4">
+        <span className="text-xs md:text-sm text-gray-600 font-medium">Hero image placeholder</span>
+      </div>
+    </Wrapper>
   );
 }
 
@@ -261,10 +286,10 @@ export default function Home() {
               </div>
             </Link>
           </div>
-          <div className="flex-1 flex justify-center md:justify-end mt-4 md:mt-0 relative w-full max-w-sm mx-auto md:mx-0">
+          <div className="flex-1 flex justify-center md:justify-end mt-4 md:mt-0 relative w-full max-w-xl mx-auto md:mx-0">
             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[280px] h-[280px] bg-[#8A3B43]/5 rounded-full blur-3xl -z-10"></div>
             
-            <div className="bg-[#8A3B43] rounded-[2rem] p-3 md:p-4 w-[240px] h-[320px] sm:w-[260px] sm:h-[350px] lg:w-[300px] lg:h-[400px] relative shadow-2xl transform rotate-3 hover:rotate-0 transition-transform duration-500">
+            <div className="bg-[#8A3B43] rounded-[2rem] p-3 md:p-4 w-full h-[260px] sm:h-[300px] md:h-[340px] lg:h-[380px] relative shadow-2xl transform rotate-1 hover:rotate-0 transition-transform duration-500">
               <div className="bg-hero w-full h-full rounded-[1.25rem] border-4 border-white/10 relative overflow-hidden">
                 <Suspense fallback={<HeroImageSkeleton />}>
                   <HeroImage />

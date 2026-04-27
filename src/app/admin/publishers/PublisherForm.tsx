@@ -56,6 +56,11 @@ export default function PublisherForm({ publisher }: { publisher?: any }) {
         bio: formData.get("bio"),
         photo_url: photoUrl.trim() || null,
         show_on_home: formData.get("show_on_home") === "true",
+        instagram_url: ((formData.get("instagram_url") as string) || "").trim() || null,
+        youtube_url: ((formData.get("youtube_url") as string) || "").trim() || null,
+        twitter_url: ((formData.get("twitter_url") as string) || "").trim() || null,
+        facebook_url: ((formData.get("facebook_url") as string) || "").trim() || null,
+        website_url: ((formData.get("website_url") as string) || "").trim() || null,
       };
 
       if (publisher?.id) {
@@ -143,6 +148,48 @@ export default function PublisherForm({ publisher }: { publisher?: any }) {
             className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand"
             placeholder="Short description for the publisher profile page…"
           ></textarea>
+        </div>
+
+        <div className="space-y-3">
+          <h3 className="text-sm font-medium text-gray-700">Social links</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input
+              type="url"
+              name="instagram_url"
+              defaultValue={publisher?.instagram_url || ""}
+              placeholder="Instagram URL"
+              className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand"
+            />
+            <input
+              type="url"
+              name="youtube_url"
+              defaultValue={publisher?.youtube_url || ""}
+              placeholder="YouTube URL"
+              className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand"
+            />
+            <input
+              type="url"
+              name="twitter_url"
+              defaultValue={publisher?.twitter_url || ""}
+              placeholder="Twitter/X URL"
+              className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand"
+            />
+            <input
+              type="url"
+              name="facebook_url"
+              defaultValue={publisher?.facebook_url || ""}
+              placeholder="Facebook URL"
+              className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand"
+            />
+            <input
+              type="url"
+              name="website_url"
+              defaultValue={publisher?.website_url || ""}
+              placeholder="Website URL"
+              className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand sm:col-span-2"
+            />
+          </div>
+          <p className="text-[11px] text-gray-500">Only icons for non-empty links are shown on the publisher page.</p>
         </div>
 
         <div className="space-y-2 pt-2">

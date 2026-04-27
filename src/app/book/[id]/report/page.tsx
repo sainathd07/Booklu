@@ -18,7 +18,7 @@ export default async function ReportBookPage({ params }: { params: Promise<{ id:
         </Link>
 
         <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
-          <h1 className="font-lora font-bold text-2xl text-foreground mb-2">Improve this Book</h1>
+          <h1 className="font-lora font-bold text-2xl text-foreground mb-2">Update missing / incorrect information</h1>
           <p className="text-sm text-muted mb-6">Help us improve the information for <span className="font-bold">{book?.title || 'this book'}</span>.</p>
 
           <ReportIssueForm bookId={id} />

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Link } from "lucide-react";
+import { Globe } from "lucide-react";
 import { FaFacebook, FaInstagram, FaYoutube, FaTwitter } from "react-icons/fa";
 import { updateProfile } from "./actions";
 import { createClient } from "@/utils/supabase/client";
@@ -18,6 +18,7 @@ export default function ProfileCard({ profile, userId, totalReviews = 0 }: { pro
     youtube_url: ["youtube.com", "youtu.be"],
     twitter_url: ["twitter.com", "x.com"],
     facebook_url: ["facebook.com", "fb.com"],
+    website_url: [],
   };
 
   const platformLabels: Record<string, string> = {
@@ -25,6 +26,7 @@ export default function ProfileCard({ profile, userId, totalReviews = 0 }: { pro
     youtube_url: "YouTube",
     twitter_url: "Twitter/X",
     facebook_url: "Facebook",
+    website_url: "Website",
   };
 
   const hasAllowedHost = (urlValue: string, allowedDomains: string[]) => {
@@ -71,6 +73,22 @@ export default function ProfileCard({ profile, userId, totalReviews = 0 }: { pro
     for (const [field, allowedDomains] of Object.entries(platformRules)) {
       const rawValue = (formData.get(field) as string | null)?.trim() || "";
       if (!rawValue) continue;
+      if (field === "website_url") {
+        try {
+          const parsed = new URL(rawValue);
+          if (!["http:", "https:"].includes(parsed.protocol)) {
+            setError("Website link must be a valid URL.");
+            setIsPending(false);
+            return;
+          }
+        } catch {
+          setError("Website link must be a valid URL.");
+          setIsPending(false);
+          return;
+        }
+        formData.set(field, rawValue);
+        continue;
+      }
       if (!hasAllowedHost(rawValue, allowedDomains)) {
         setError(`${platformLabels[field]} link must be a valid ${platformLabels[field]} URL.`);
         setIsPending(false);
@@ -105,14 +123,14 @@ export default function ProfileCard({ profile, userId, totalReviews = 0 }: { pro
         <div className="flex flex-col flex-grow text-center sm:text-left w-full">
           <h1 className="font-bold text-xl text-foreground">{profile.display_name || "Book Reader"}</h1>
           <p className="text-xs text-muted mb-1">@{profile.username}</p>
-          <a href="/profile/reviews" className="text-brand text-xs underline font-medium mb-3">{totalReviews} {totalReviews === 1 ? 'review' : 'reviews'}</a>
+          <p className="text-brand text-xs font-medium mb-3">{totalReviews} {totalReviews === 1 ? 'review' : 'reviews'}</p>
           <div className="border border-gray-300 rounded-lg p-3 bg-transparent w-full text-left shadow-sm">
             <p className="text-[10px] font-bold text-foreground mb-1">Bio:</p>
             <p className="text-[10px] text-muted">{profile.bio || "No bio yet."}</p>
           </div>
 
           {/* Social Links */}
-          {(profile.instagram_url || profile.youtube_url || profile.twitter_url || profile.facebook_url) && (
+          {(profile.instagram_url || profile.youtube_url || profile.twitter_url || profile.facebook_url || profile.website_url) && (
             <div className="flex gap-4 mt-4 justify-center sm:justify-start">
               {profile.instagram_url && (
                 <a href={profile.instagram_url} target="_blank" rel="noreferrer" className="text-gray-500 hover:text-pink-600 transition-colors flex items-center justify-center w-5 h-5" title="Instagram">
@@ -134,14 +152,19 @@ export default function ProfileCard({ profile, userId, totalReviews = 0 }: { pro
                   <FaFacebook size={20} />
                 </a>
               )}
+              {profile.website_url && (
+                <a href={profile.website_url} target="_blank" rel="noreferrer" className="text-gray-500 hover:text-foreground transition-colors flex items-center justify-center w-5 h-5" title="Website">
+                  <Globe size={20} />
+                </a>
+              )}
             </div>
           )}
         </div>
       </div>
 
       {isEditing && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl p-6 w-full max-w-md shadow-xl">
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-start sm:items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl p-6 w-full max-w-md shadow-xl max-h-[calc(100vh-2rem)] overflow-y-auto">
             <h2 className="text-xl font-bold mb-4 text-foreground">Edit Profile</h2>
             
             {error && (
@@ -240,6 +263,18 @@ export default function ProfileCard({ profile, userId, totalReviews = 0 }: { pro
                     name="facebook_url"
                     placeholder="Facebook URL"
                     defaultValue={profile.facebook_url || ""}
+                    className="flex-1 border rounded-lg px-3 py-2 text-sm text-foreground focus:border-brand focus:outline-none"
+                  />
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center justify-center w-5 h-5 text-gray-500">
+                    <Globe size={20} />
+                  </div>
+                  <input
+                    type="url"
+                    name="website_url"
+                    placeholder="Website URL"
+                    defaultValue={profile.website_url || ""}
                     className="flex-1 border rounded-lg px-3 py-2 text-sm text-foreground focus:border-brand focus:outline-none"
                   />
                 </div>

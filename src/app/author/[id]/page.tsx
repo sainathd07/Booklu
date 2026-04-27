@@ -1,8 +1,9 @@
 import { createClient } from "@/utils/supabase/server";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { ChevronLeft, BookOpen } from "lucide-react";
+import { ChevronLeft, BookOpen, Globe } from "lucide-react";
 import { getBookUrl } from "@/utils/bookUrl";
+import { FaFacebook, FaInstagram, FaTwitter, FaYoutube } from "react-icons/fa";
 
 export const dynamic = "force-dynamic";
 
@@ -56,6 +57,35 @@ export default async function AuthorProfilePage({ params }: { params: Promise<{ 
                 {bookCount} {bookCount === 1 ? "book" : "books"} on Booklu
               </span>
             </p>
+            {(author.instagram_url || author.youtube_url || author.twitter_url || author.facebook_url || author.website_url) && (
+              <div className="flex gap-4 mt-4 justify-center md:justify-start">
+                {author.instagram_url && (
+                  <a href={author.instagram_url} target="_blank" rel="noreferrer" className="text-gray-500 hover:text-pink-600 transition-colors flex items-center justify-center w-5 h-5" title="Instagram">
+                    <FaInstagram size={20} />
+                  </a>
+                )}
+                {author.youtube_url && (
+                  <a href={author.youtube_url} target="_blank" rel="noreferrer" className="text-gray-500 hover:text-red-600 transition-colors flex items-center justify-center w-5 h-5" title="YouTube">
+                    <FaYoutube size={20} />
+                  </a>
+                )}
+                {author.twitter_url && (
+                  <a href={author.twitter_url} target="_blank" rel="noreferrer" className="text-gray-500 hover:text-blue-400 transition-colors flex items-center justify-center w-5 h-5" title="Twitter">
+                    <FaTwitter size={20} />
+                  </a>
+                )}
+                {author.facebook_url && (
+                  <a href={author.facebook_url} target="_blank" rel="noreferrer" className="text-gray-500 hover:text-blue-600 transition-colors flex items-center justify-center w-5 h-5" title="Facebook">
+                    <FaFacebook size={20} />
+                  </a>
+                )}
+                {author.website_url && (
+                  <a href={author.website_url} target="_blank" rel="noreferrer" className="text-gray-500 hover:text-foreground transition-colors flex items-center justify-center w-5 h-5" title="Website">
+                    <Globe size={20} />
+                  </a>
+                )}
+              </div>
+            )}
           </div>
         </header>
 

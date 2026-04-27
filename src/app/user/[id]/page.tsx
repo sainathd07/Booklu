@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { Globe } from "lucide-react";
 import { ArrowRight, ChevronLeft, Star } from "lucide-react";
+import { FaFacebook, FaInstagram, FaYoutube, FaTwitter } from "react-icons/fa";
 import { createClient } from "@/utils/supabase/server";
 import { notFound } from "next/navigation";
 import { getBookUrl } from "@/utils/bookUrl";
@@ -10,7 +12,7 @@ export default async function PublicUserProfilePage({ params }: { params: Promis
 
   const { data: profile } = await supabase
     .from("users")
-    .select("id, username, display_name, avatar_url, bio, instagram_url, youtube_url, twitter_url, facebook_url")
+    .select("id, username, display_name, avatar_url, bio, instagram_url, youtube_url, twitter_url, facebook_url, website_url")
     .eq("id", id)
     .maybeSingle();
 
@@ -62,12 +64,33 @@ export default async function PublicUserProfilePage({ params }: { params: Promis
                 <p className="text-[10px] font-bold text-foreground mb-1">Bio:</p>
                 <p className="text-[10px] text-muted whitespace-pre-wrap">{profile.bio || "No bio yet."}</p>
               </div>
-              {(profile.instagram_url || profile.youtube_url || profile.twitter_url || profile.facebook_url) && (
-                <div className="flex gap-2 mt-3 justify-center sm:justify-start text-[11px]">
-                  {profile.instagram_url && <a href={profile.instagram_url} target="_blank" rel="noreferrer" className="underline text-muted hover:text-brand">Instagram</a>}
-                  {profile.youtube_url && <a href={profile.youtube_url} target="_blank" rel="noreferrer" className="underline text-muted hover:text-brand">YouTube</a>}
-                  {profile.twitter_url && <a href={profile.twitter_url} target="_blank" rel="noreferrer" className="underline text-muted hover:text-brand">Twitter/X</a>}
-                  {profile.facebook_url && <a href={profile.facebook_url} target="_blank" rel="noreferrer" className="underline text-muted hover:text-brand">Facebook</a>}
+              {(profile.instagram_url || profile.youtube_url || profile.twitter_url || profile.facebook_url || profile.website_url) && (
+                <div className="flex gap-4 mt-4 justify-center sm:justify-start">
+                  {profile.instagram_url && (
+                    <a href={profile.instagram_url} target="_blank" rel="noreferrer" className="text-gray-500 hover:text-pink-600 transition-colors flex items-center justify-center w-5 h-5" title="Instagram">
+                      <FaInstagram size={20} />
+                    </a>
+                  )}
+                  {profile.youtube_url && (
+                    <a href={profile.youtube_url} target="_blank" rel="noreferrer" className="text-gray-500 hover:text-red-600 transition-colors flex items-center justify-center w-5 h-5" title="YouTube">
+                      <FaYoutube size={20} />
+                    </a>
+                  )}
+                  {profile.twitter_url && (
+                    <a href={profile.twitter_url} target="_blank" rel="noreferrer" className="text-gray-500 hover:text-blue-400 transition-colors flex items-center justify-center w-5 h-5" title="Twitter">
+                      <FaTwitter size={20} />
+                    </a>
+                  )}
+                  {profile.facebook_url && (
+                    <a href={profile.facebook_url} target="_blank" rel="noreferrer" className="text-gray-500 hover:text-blue-600 transition-colors flex items-center justify-center w-5 h-5" title="Facebook">
+                      <FaFacebook size={20} />
+                    </a>
+                  )}
+                  {profile.website_url && (
+                    <a href={profile.website_url} target="_blank" rel="noreferrer" className="text-gray-500 hover:text-foreground transition-colors flex items-center justify-center w-5 h-5" title="Website">
+                      <Globe size={20} />
+                    </a>
+                  )}
                 </div>
               )}
             </div>

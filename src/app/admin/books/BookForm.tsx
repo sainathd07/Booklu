@@ -36,9 +36,7 @@ export default function BookForm({
   const [selectedSections, setSelectedSections] = useState<string[]>(initialSelectedSections);
 
   const formatDefault =
-    Array.isArray(book?.available_formats) && book.available_formats.length > 0
-      ? book.available_formats[0]
-      : "";
+    Array.isArray(book?.available_formats) ? book.available_formats : [];
 
   const [newsItems, setNewsItems] = useState<{ title: string; body: string; source_url?: string }[]>(
     initialNewsItems && initialNewsItems.length > 0
@@ -141,8 +139,11 @@ export default function BookForm({
       // Filter out empty buy links
       const validBuyLinks = buyLinks.filter(link => link.url.trim() !== "");
 
-      const selectedFormat = (formData.get("format") as string | null)?.trim() || "";
-      const availableFormats = selectedFormat ? [selectedFormat] : null;
+      const selectedFormats = formData
+        .getAll("formats")
+        .map((value) => String(value).trim())
+        .filter(Boolean);
+      const availableFormats = selectedFormats.length > 0 ? selectedFormats : null;
 
       const data = {
         title: formData.get("title"),
@@ -398,22 +399,43 @@ export default function BookForm({
 
           <div className="space-y-3 sm:col-span-2">
             <div>
-              <label htmlFor="format" className="text-sm font-medium text-gray-700">Format</label>
+              <label className="text-sm font-medium text-gray-700">Formats</label>
               <p className="text-xs text-gray-500 mt-0.5">
-                This appears on the public book details section.
+                Select all applicable formats. They appear on the public book details section.
               </p>
             </div>
-            <select
-              id="format"
-              name="format"
-              defaultValue={formatDefault}
-              className="w-full max-w-xs px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand bg-white"
-            >
-              <option value="">Not specified</option>
-              <option value="paperback">Paperback</option>
-              <option value="ebook">E-book</option>
-              <option value="hardcover">Hardcover</option>
-            </select>
+            <div className="flex flex-wrap gap-3">
+              <label className="flex items-center gap-2 text-sm text-gray-700">
+                <input
+                  type="checkbox"
+                  name="formats"
+                  value="paperback"
+                  defaultChecked={formatDefault.includes("paperback")}
+                  className="w-4 h-4 text-brand rounded border-gray-300 focus:ring-brand"
+                />
+                Paperback
+              </label>
+              <label className="flex items-center gap-2 text-sm text-gray-700">
+                <input
+                  type="checkbox"
+                  name="formats"
+                  value="ebook"
+                  defaultChecked={formatDefault.includes("ebook")}
+                  className="w-4 h-4 text-brand rounded border-gray-300 focus:ring-brand"
+                />
+                E-book
+              </label>
+              <label className="flex items-center gap-2 text-sm text-gray-700">
+                <input
+                  type="checkbox"
+                  name="formats"
+                  value="hardcover"
+                  defaultChecked={formatDefault.includes("hardcover")}
+                  className="w-4 h-4 text-brand rounded border-gray-300 focus:ring-brand"
+                />
+                Hardcover
+              </label>
+            </div>
           </div>
 
           <div className="space-y-4 sm:col-span-2 flex flex-col justify-end pt-2">

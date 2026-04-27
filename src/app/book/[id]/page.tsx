@@ -169,8 +169,12 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
     cover_image_url: b.cover_image_url,
   }));
 
-  const primaryFormat = Array.isArray(book.available_formats) && book.available_formats.length > 0 ? book.available_formats[0] : null;
-  const prettyFormat = primaryFormat === "ebook" ? "E-book" : primaryFormat ? `${primaryFormat.charAt(0).toUpperCase()}${primaryFormat.slice(1)}` : "—";
+  const prettyFormat =
+    Array.isArray(book.available_formats) && book.available_formats.length > 0
+      ? book.available_formats
+          .map((format: string) => (format === "ebook" ? "E-book" : `${format.charAt(0).toUpperCase()}${format.slice(1)}`))
+          .join(", ")
+      : "—";
 
   return (
     <main className="flex-grow flex flex-col bg-[#F8F5F2]">
@@ -223,7 +227,7 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
             <div className="mt-2">
               <h3 className="font-bold text-foreground mb-3 text-[15px] border-b border-gray-300 pb-2">Book Information</h3>
               <Link href={`/book/${book.id}/report`} className="w-full border border-gray-300 bg-white text-brand text-xs font-medium py-3.5 rounded-lg hover:bg-gray-50 shadow-sm transition-colors text-center block">
-                Improve this<br/>Book
+                Update missing /<br/>incorrect information
               </Link>
             </div>
           </div>
@@ -267,8 +271,8 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
                 </div>
 
                 <div className="mt-4 flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:items-center sm:gap-4">
-                  <div className="flex flex-col gap-1 min-w-0 flex-1">
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-foreground/45">Author</span>
+                  <div className="flex flex-col gap-1 min-w-0 flex-1 items-center sm:items-start">
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-foreground/45 text-center sm:text-left">Author</span>
                     {book.author_id ? (
                       <Link
                         href={`/author/${book.author_id}`}
@@ -281,8 +285,8 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
                       <span className="text-sm font-semibold text-foreground/80">{book.author?.name || "Unknown Author"}</span>
                     )}
                   </div>
-                  <div className="flex flex-col gap-1 min-w-0 flex-1">
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-foreground/45">Publisher</span>
+                  <div className="flex flex-col gap-1 min-w-0 flex-1 items-center sm:items-start">
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-foreground/45 text-center sm:text-left">Publisher</span>
                     {book.publisher_id ? (
                       <Link
                         href={`/publisher/${book.publisher_id}`}
@@ -340,7 +344,7 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
                   No news or announcements for this book yet.
                 </p>
               ) : (
-                <div className={`flex flex-col gap-3 ${bookNews.length > 5 ? "max-h-[420px] overflow-y-auto pr-1" : ""}`}>
+                <div className="flex flex-col gap-3 max-h-[420px] overflow-y-auto pr-1">
                   {bookNews.map((item) => (
                     <a
                       key={item.id}
