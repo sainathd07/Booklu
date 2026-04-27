@@ -12,7 +12,7 @@ export default async function PublicUserProfilePage({ params }: { params: Promis
 
   const { data: profile } = await supabase
     .from("users")
-    .select("id, username, display_name, avatar_url, bio, instagram_url, youtube_url, twitter_url, facebook_url, website_url")
+    .select("*")
     .eq("id", id)
     .maybeSingle();
 
@@ -111,7 +111,9 @@ export default async function PublicUserProfilePage({ params }: { params: Promis
             <div className="bg-transparent border border-gray-300 rounded-xl p-5 flex flex-col shadow-sm relative overflow-hidden flex-grow justify-center">
               <div className="flex justify-between items-center mb-4">
                 <h2 className="font-bold text-lg text-foreground">All Reviews</h2>
-                <ArrowRight className="w-5 h-5 text-foreground/50" />
+                <Link href="#all-review-entries" className="text-foreground hover:text-brand transition-colors">
+                  <ArrowRight className="w-5 h-5" />
+                </Link>
               </div>
               <div className="flex gap-3 overflow-x-auto scrollbar-hide">
                 {allReviews.length > 0 ? (
@@ -132,7 +134,7 @@ export default async function PublicUserProfilePage({ params }: { params: Promis
           </div>
         </div>
 
-        <section className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
+        <section id="all-review-entries" className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
           <h2 className="font-bold text-foreground mb-4">All Review Entries</h2>
           {allReviews.length > 0 ? (
             <div className="space-y-4">

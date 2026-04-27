@@ -28,103 +28,7 @@ export default async function PromotionSection({
     (p: any) => !excludeBookId || !p.target_url.includes(`/book/${excludeBookId}`)
   );
 
-  if (filteredAdminPromos.length >= 1) {
-    const missing = Math.max(0, 2 - filteredAdminPromos.length);
-    const fallbackPool: any[] = [];
-
-    if (missing > 0) {
-      const { data: fallbackBooks } = await supabase
-        .from("books")
-        .select("id, title, cover_image_url, author:authors(name)")
-        .order("created_at", { ascending: false })
-        .limit(12);
-
-      (fallbackBooks || []).forEach((book: any) => {
-        if (excludeBookId && book.id === excludeBookId) return;
-        if (filteredAdminPromos.some((p: any) => p.target_url?.includes(`/book/${book.id}`))) return;
-        fallbackPool.push({
-          id: `fallback-${book.id}`,
-          title: book.title,
-          author_name: book.author?.name || "Unknown Author",
-          cover_image_url: book.cover_image_url,
-          discount_percent: null,
-          rating: null,
-          target_url: getBookUrl(book.id, book.title),
-          __fallback: true,
-        });
-      });
-    }
-
-    const displayPromos =
-      filteredAdminPromos.length >= 2
-        ? filteredAdminPromos
-        : [...filteredAdminPromos, ...fallbackPool].slice(0, 2);
-
-    return (
-      <section>
-        <div className="mb-6">
-          <h2 className="font-lora text-2xl text-foreground mb-1">Booklu Spotlight</h2>
-          <p className="text-sm text-muted">Want your book here? Contact us.</p>
-        </div>
-        <div className={`grid grid-cols-1 lg:grid-cols-2 gap-8 ${displayPromos.length === 1 ? "justify-items-center" : ""}`}>
-          {displayPromos.map((promo: any, idx: number) => (
-            <div
-              key={promo.id}
-              className={`flex flex-col sm:flex-row gap-6 items-center sm:items-start bg-transparent ${
-                displayPromos.length === 1 ? "max-w-2xl w-full" : ""
-              }`}
-            >
-              <div className="w-48 sm:w-56 aspect-[2/3] bg-gray-300 rounded-md shrink-0 overflow-hidden border shadow-sm">
-                {promo.cover_image_url ? (
-                  <img src={promo.cover_image_url} alt={promo.title} className="w-full h-full object-cover" />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-muted text-xs">No Cover</div>
-                )}
-              </div>
-              <div className="flex flex-col justify-center h-full py-2 text-center sm:text-left items-center sm:items-start">
-                <h3 className="font-lora text-xl font-bold mb-1 line-clamp-2">{promo.title}</h3>
-                <p className="text-sm text-muted mb-2">{promo.author_name || "Unknown Author"}</p>
-                <div className="flex items-center gap-1 mb-4 justify-center sm:justify-start">
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <StarIcon key={i} filled={i < Math.round(Number(promo.rating ?? (idx === 0 ? 4.5 : 4.8)))} />
-                  ))}
-                  <span className="text-xs text-muted ml-2">{Number(promo.rating ?? (idx === 0 ? 4.5 : 4.8)).toFixed(1)}</span>
-                </div>
-                <p className="text-lg font-bold text-brand mb-4">
-                  {(promo.discount_percent ?? (idx === 0 ? 50 : 40))}% Off for Booklu Users
-                </p>
-                <Link
-                  href={promo.target_url}
-                  className="bg-brand text-white px-8 py-2 rounded-full font-medium w-fit hover:bg-brand/90 transition-colors inline-block text-center"
-                >
-                  View Book
-                </Link>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-    );
-  }
-
-  const { data: topBooks } = await supabase
-    .from("books")
-    .select("id, title, cover_image_url, author:authors(name)")
-    .order("created_at", { ascending: false })
-    .limit(12);
-
-  const { data: featuredBooks } = await supabase
-    .from("books")
-    .select("id, title, cover_image_url, author:authors(name)")
-    .eq("is_featured", true)
-    .limit(6);
-
-  const pool = featuredBooks && featuredBooks.length >= 2 ? featuredBooks : (topBooks || []);
-  const recommendedBooks = pool
-    .filter((book: any) => !excludeBookId || book.id !== excludeBookId)
-    .slice(0, 2);
-
-  if (recommendedBooks.length < 2) return null;
+  if (filteredAdminPromos.length === 0) return null;
 
   return (
     <section>
@@ -132,28 +36,35 @@ export default async function PromotionSection({
         <h2 className="font-lora text-2xl text-foreground mb-1">Booklu Spotlight</h2>
         <p className="text-sm text-muted">Want your book here? Contact us.</p>
       </div>
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {recommendedBooks.map((book: any, idx: number) => (
-          <div key={book.id} className="flex flex-col sm:flex-row gap-6 items-center sm:items-start bg-transparent">
+      <div className={`grid grid-cols-1 lg:grid-cols-2 gap-8 ${filteredAdminPromos.length === 1 ? "justify-items-center" : ""}`}>
+        {filteredAdminPromos.map((promo: any, idx: number) => (
+          <div
+            key={promo.id}
+            className={`flex flex-col sm:flex-row gap-6 items-center sm:items-start bg-transparent ${
+              filteredAdminPromos.length === 1 ? "max-w-2xl w-full" : ""
+            }`}
+          >
             <div className="w-48 sm:w-56 aspect-[2/3] bg-gray-300 rounded-md shrink-0 overflow-hidden border shadow-sm">
-              {book.cover_image_url ? (
-                <img src={book.cover_image_url} alt={book.title} className="w-full h-full object-cover" />
+              {promo.cover_image_url ? (
+                <img src={promo.cover_image_url} alt={promo.title} className="w-full h-full object-cover" />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-muted text-xs">No Cover</div>
               )}
             </div>
             <div className="flex flex-col justify-center h-full py-2 text-center sm:text-left items-center sm:items-start">
-              <h3 className="font-lora text-xl font-bold mb-1 line-clamp-2">{book.title}</h3>
-              <p className="text-sm text-muted mb-2">{book.author?.name || "Unknown Author"}</p>
+              <h3 className="font-lora text-xl font-bold mb-1 line-clamp-2">{promo.title}</h3>
+              <p className="text-sm text-muted mb-2">{promo.author_name || "Unknown Author"}</p>
               <div className="flex items-center gap-1 mb-4 justify-center sm:justify-start">
                 {Array.from({ length: 5 }).map((_, i) => (
-                  <StarIcon key={i} filled={i < (idx === 0 ? 4 : 5)} />
+                  <StarIcon key={i} filled={i < Math.round(Number(promo.rating ?? (idx === 0 ? 4.5 : 4.8)))} />
                 ))}
-                <span className="text-xs text-muted ml-2">{idx === 0 ? "4.5" : "4.8"}</span>
+                <span className="text-xs text-muted ml-2">{Number(promo.rating ?? (idx === 0 ? 4.5 : 4.8)).toFixed(1)}</span>
               </div>
-              <p className="text-lg font-bold text-brand mb-4">{idx === 0 ? "50%" : "40%"} Off for Booklu Users</p>
+              <p className="text-lg font-bold text-brand mb-4">
+                {(promo.discount_percent ?? (idx === 0 ? 50 : 40))}% Off for Booklu Users
+              </p>
               <Link
-                href={getBookUrl(book.id, book.title)}
+                href={promo.target_url}
                 className="bg-brand text-white px-8 py-2 rounded-full font-medium w-fit hover:bg-brand/90 transition-colors inline-block text-center"
               >
                 View Book

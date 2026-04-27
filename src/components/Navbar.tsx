@@ -17,7 +17,6 @@ export default function Navbar({ user, profile }: { user: SupabaseUser | null, p
     { href: "/authors", label: "Authors" },
     { href: "/publishers", label: "Publishers" },
     { href: "/genres", label: "Genres" },
-    { href: "/booklu-publishing-house", label: "Booklu Publishing House" },
   ];
 
   return (

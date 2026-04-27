@@ -34,6 +34,7 @@ export async function updateProfile(formData: FormData) {
   }
 
   const updates: any = {}
+  const hasWebsiteColumn = Object.prototype.hasOwnProperty.call(profile, 'website_url')
   
   const newName = formData.get('display_name') as string
   const newUsername = formData.get('username') as string
@@ -59,7 +60,7 @@ export async function updateProfile(formData: FormData) {
   if (!isValidPlatformUrl(newFacebook?.trim(), ['facebook.com', 'fb.com'])) {
     return { error: 'Facebook link must be a valid Facebook URL.' }
   }
-  if (newWebsite?.trim()) {
+  if (hasWebsiteColumn && newWebsite?.trim()) {
     try {
       const website = new URL(newWebsite.trim())
       if (!['http:', 'https:'].includes(website.protocol)) {
@@ -132,7 +133,7 @@ export async function updateProfile(formData: FormData) {
     updates.facebook_url = newFacebook?.trim()
   }
 
-  if (newWebsite !== null && newWebsite !== profile.website_url) {
+  if (hasWebsiteColumn && newWebsite !== null && newWebsite !== profile.website_url) {
     updates.website_url = newWebsite?.trim()
   }
 

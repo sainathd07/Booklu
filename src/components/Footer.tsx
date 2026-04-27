@@ -1,4 +1,5 @@
 import Link from "next/link";
+import ShareWebsiteButton from "./ShareWebsiteButton";
 
 export default function Footer() {
   return (
@@ -15,12 +16,12 @@ export default function Footer() {
           </div>
           <div className="space-y-3">
             <h4 className="text-white font-medium mb-4">Explore</h4>
-            <p><a href="#" className="hover:text-white">Find a Book</a></p>
-            <p><a href="#" className="hover:text-white">Tell a Friend</a></p>
+            <p><Link href="/explore" className="hover:text-white">Find a Book</Link></p>
+            <p><ShareWebsiteButton /></p>
           </div>
           <div className="space-y-3">
             <h4 className="text-white font-medium mb-4">About</h4>
-            <p><a href="#" className="hover:text-white">Company</a></p>
+            <p><Link href="/about-us" className="hover:text-white">About Us</Link></p>
           </div>
           <div className="space-y-3">
             <h4 className="text-white font-medium mb-4">Follow us</h4>
