@@ -97,14 +97,21 @@ export default async function PublicUserProfilePage({ params }: { params: Promis
           </div>
 
           <div className="flex flex-col gap-4 w-full md:w-1/2 lg:w-7/12">
-            <div className="flex bg-transparent border border-gray-300 rounded-xl shadow-sm divide-x divide-gray-300">
-              <div className="flex-1 py-3 flex flex-col items-center justify-center">
-                <span className="text-xl font-bold text-brand">{completedCount}</span>
-                <span className="text-[10px] text-foreground font-medium uppercase tracking-wider">Books</span>
+            <div
+              className="flex bg-white border border-gray-300 rounded-xl shadow-sm divide-x divide-gray-200"
+              aria-label="Reading statistics"
+            >
+              <div className="flex-1 py-4 px-2 flex flex-col items-center justify-center gap-1">
+                <span className="text-2xl font-bold text-brand tabular-nums">{completedCount}</span>
+                <span className="text-[10px] text-foreground font-semibold uppercase tracking-wider text-center leading-tight">
+                  Books completed
+                </span>
               </div>
-              <div className="flex-1 py-3 flex flex-col items-center justify-center">
-                <span className="text-xl font-bold text-brand">{completedThisYearCount}</span>
-                <span className="text-[10px] text-foreground font-medium uppercase tracking-wider">This Year</span>
+              <div className="flex-1 py-4 px-2 flex flex-col items-center justify-center gap-1">
+                <span className="text-2xl font-bold text-brand tabular-nums">{completedThisYearCount}</span>
+                <span className="text-[10px] text-foreground font-semibold uppercase tracking-wider text-center leading-tight">
+                  Completed this year
+                </span>
               </div>
             </div>
 

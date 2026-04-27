@@ -124,8 +124,11 @@ CREATE POLICY "Users can insert their own reviews." ON public.reviews FOR INSERT
 CREATE POLICY "Users can update their own reviews." ON public.reviews FOR UPDATE USING (auth.uid() = user_id);
 CREATE POLICY "Users can delete their own reviews." ON public.reviews FOR DELETE USING (auth.uid() = user_id);
 
--- Bookshelves: Users can read, insert, update, delete their own
-CREATE POLICY "Users can manage their own bookshelves." ON public.bookshelves FOR ALL USING (auth.uid() = user_id);
+-- Bookshelves: Anyone can read (public profile stats); users manage only their own rows
+CREATE POLICY "Bookshelves are viewable for profile statistics." ON public.bookshelves FOR SELECT USING (true);
+CREATE POLICY "Users can insert their own bookshelves." ON public.bookshelves FOR INSERT WITH CHECK (auth.uid() = user_id);
+CREATE POLICY "Users can update their own bookshelves." ON public.bookshelves FOR UPDATE USING (auth.uid() = user_id);
+CREATE POLICY "Users can delete their own bookshelves." ON public.bookshelves FOR DELETE USING (auth.uid() = user_id);
 
 -- Votes: Users can read, insert, delete their own
 CREATE POLICY "Votes are viewable by everyone." ON public.votes FOR SELECT USING (true);
