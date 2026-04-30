@@ -1,3 +1,4 @@
+import { formatBookAuthors, authorSelectQuery } from "@/utils/author";
 import { Suspense, type ReactNode } from "react";
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
@@ -8,6 +9,27 @@ import PromotionSection from "@/components/PromotionSection";
 import { shouldUnoptimizeImage } from "@/utils/image";
 
 export const dynamic = "force-dynamic";
+
+async function executeBooksQuery(
+  supabase: any,
+  selectWithMultiAuthors: string,
+  apply: (query: any) => any,
+  context: string
+) {
+  const fallbackSelect = selectWithMultiAuthors.replace(
+    `, ${authorSelectQuery}`,
+    ", author:authors!books_author_id_fkey(name)"
+  );
+
+  let result = await apply(supabase.from("books").select(selectWithMultiAuthors));
+  if (result.error) {
+    result = await apply(supabase.from("books").select(fallbackSelect));
+  }
+  if (result.error) {
+    console.error(`Error fetching ${context}:`, result.error);
+  }
+  return result;
+}
 
 // Helper component to render each dynamic section
 async function DynamicSection({ section }: { section: any }) {
@@ -101,25 +123,41 @@ async function DynamicSection({ section }: { section: any }) {
   let books: any[] = [];
 
   if (section.type === 'manual_featured') {
-    const { data, error } = await supabase.from('books').select('*, author:authors(name)').eq('is_featured', true).limit(10);
-    if (error) console.error("Error fetching featured:", error);
+    const { data } = await executeBooksQuery(
+      supabase,
+      `*, ${authorSelectQuery}`,
+      (query) => query.eq("is_featured", true).limit(10),
+      "featured"
+    );
     books = data || [];
   } else if (section.type === 'manual_latest') {
-    const { data, error } = await supabase.from('books').select('*, author:authors(name)').eq('is_latest_arrival', true).order('created_at', { ascending: false }).limit(10);
-    if (error) console.error("Error fetching latest:", error);
+    const { data } = await executeBooksQuery(
+      supabase,
+      `*, ${authorSelectQuery}`,
+      (query) => query.eq("is_latest_arrival", true).order("created_at", { ascending: false }).limit(10),
+      "latest"
+    );
     books = data || [];
   } else if (section.type === 'manual_custom') {
     const { data: mappings, error: mapErr } = await supabase.from('book_sections').select('book_id').eq('section_id', section.id);
     if (mapErr) console.error("Error fetching mappings:", mapErr);
     if (mappings && mappings.length > 0) {
       const bookIds = mappings.map((m: any) => m.book_id);
-      const { data, error } = await supabase.from('books').select('*, author:authors(name)').in('id', bookIds).limit(10);
-      if (error) console.error("Error fetching custom books:", error);
+      const { data } = await executeBooksQuery(
+        supabase,
+        `*, ${authorSelectQuery}`,
+        (query) => query.in("id", bookIds).limit(10),
+        "custom books"
+      );
       books = data || [];
     }
   } else if (section.type === 'dynamic_top_rated') {
-    const { data, error } = await supabase.from('books').select('*, author:authors(name), reviews(rating)');
-    if (error) console.error("Error fetching top rated:", error);
+    const { data } = await executeBooksQuery(
+      supabase,
+      `*, ${authorSelectQuery}, reviews(rating)`,
+      (query) => query,
+      "top rated"
+    );
     if (data) {
       books = data.map((b: any) => {
         const avg = b.reviews && b.reviews.length > 0 
@@ -129,14 +167,22 @@ async function DynamicSection({ section }: { section: any }) {
       }).sort((a: any, b: any) => b.avgRating - a.avgRating).slice(0, 10);
     }
   } else if (section.type === 'dynamic_top_reviewed') {
-    const { data, error } = await supabase.from('books').select('*, author:authors(name), reviews(id)');
-    if (error) console.error("Error fetching top reviewed:", error);
+    const { data } = await executeBooksQuery(
+      supabase,
+      `*, ${authorSelectQuery}, reviews(id)`,
+      (query) => query,
+      "top reviewed"
+    );
     if (data) {
       books = data.sort((a: any, b: any) => (b.reviews?.length || 0) - (a.reviews?.length || 0)).slice(0, 10);
     }
   } else if (section.type === 'dynamic_user_recommended') {
-    const { data, error } = await supabase.from('books').select('*, author:authors(name), book_recommendations(user_id)');
-    if (error) console.error("Error fetching user recommended:", error);
+    const { data } = await executeBooksQuery(
+      supabase,
+      `*, ${authorSelectQuery}, book_recommendations(user_id)`,
+      (query) => query,
+      "user recommended"
+    );
     if (data) {
       books = data.sort((a: any, b: any) => (b.book_recommendations?.length || 0) - (a.book_recommendations?.length || 0)).slice(0, 10);
     }
@@ -147,7 +193,7 @@ async function DynamicSection({ section }: { section: any }) {
   const formattedBooks = books.map((b: any) => ({
     id: b.id,
     title: b.title,
-    author: b.author?.name || 'Unknown',
+    author: formatBookAuthors(b),
     cover_image_url: b.cover_image_url
   }));
 

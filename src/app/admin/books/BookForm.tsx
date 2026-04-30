@@ -12,6 +12,7 @@ export default function BookForm({
   customSections = [],
   initialSelectedSections = [],
   initialNewsItems = [],
+  initialAuthorIds = [],
 }: { 
   book?: any, 
   authors: any[], 
@@ -19,6 +20,7 @@ export default function BookForm({
   customSections?: any[],
   initialSelectedSections?: string[],
   initialNewsItems?: { id?: string; title: string | null; body: string; source_url?: string | null; sort_order?: number }[],
+  initialAuthorIds?: string[],
 }) {
   const router = useRouter();
   const supabase = createClient();
@@ -34,6 +36,18 @@ export default function BookForm({
   const [coverPreview, setCoverPreview] = useState<string | null>(book?.cover_image_url || null);
 
   const [selectedSections, setSelectedSections] = useState<string[]>(initialSelectedSections);
+
+  const [authorIds, setAuthorIds] = useState<string[]>(
+    initialAuthorIds.length > 0 ? initialAuthorIds : (book?.author_id ? [book.author_id] : [""])
+  );
+
+  const addAuthor = () => setAuthorIds([...authorIds, ""]);
+  const removeAuthor = (index: number) => setAuthorIds(authorIds.filter((_, i) => i !== index));
+  const updateAuthor = (index: number, value: string) => {
+    const next = [...authorIds];
+    next[index] = value;
+    setAuthorIds(next);
+  };
 
   const formatDefault =
     Array.isArray(book?.available_formats) ? book.available_formats : [];
@@ -145,13 +159,15 @@ export default function BookForm({
         .filter(Boolean);
       const availableFormats = selectedFormats.length > 0 ? selectedFormats : null;
 
+      const validAuthorIds = authorIds.filter(id => id.trim() !== "");
+      
       const data = {
         title: formData.get("title"),
         description: formData.get("description"),
         plot: formData.get("plot"),
         isbn: (formData.get("isbn") as string)?.trim() || null,
         cover_image_url: coverUrl,
-        author_id: formData.get("author_id") || null,
+        author_id: validAuthorIds[0] || null, // Keep for backward compatibility
         publisher_id: formData.get("publisher_id") || null,
         release_year: formData.get("release_year") ? parseInt(formData.get("release_year") as string) : null,
         pages: formData.get("pages") ? parseInt(formData.get("pages") as string) : null,
@@ -204,6 +220,30 @@ export default function BookForm({
           await supabase
             .from("book_sections")
             .insert(sectionInserts);
+        }
+      }
+
+      // Handle authors mapping
+      if (bookId) {
+        // First delete existing mappings for this book
+        const { error: authorDeleteError } = await supabase
+          .from("book_authors")
+          .delete()
+          .eq("book_id", bookId);
+        
+        // Only proceed if table exists
+        if (!authorDeleteError || authorDeleteError.code !== "42P01") {
+          const uniqueAuthors = Array.from(new Set(validAuthorIds));
+          if (uniqueAuthors.length > 0) {
+            const authorInserts = uniqueAuthors.map(authorId => ({
+              book_id: bookId,
+              author_id: authorId
+            }));
+            
+            await supabase
+              .from("book_authors")
+              .insert(authorInserts);
+          }
         }
       }
 
@@ -310,19 +350,41 @@ export default function BookForm({
             />
           </div>
 
-          <div className="space-y-2">
-            <label htmlFor="author_id" className="text-sm font-medium text-gray-700">Author</label>
-            <select 
-              id="author_id" 
-              name="author_id" 
-              defaultValue={book?.author_id || ""} 
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand bg-white"
-            >
-              <option value="">Select Author...</option>
-              {authors.map((author) => (
-                <option key={author.id} value={author.id}>{author.name}</option>
-              ))}
-            </select>
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <label className="text-sm font-medium text-gray-700">Author(s)</label>
+              <button 
+                type="button" 
+                onClick={addAuthor}
+                className="flex items-center gap-1 text-xs font-medium text-brand hover:text-brand/80"
+              >
+                <Plus className="w-3 h-3" /> Add Author
+              </button>
+            </div>
+            {authorIds.map((authorId, index) => (
+              <div key={index} className="flex gap-2 items-center">
+                <select 
+                  value={authorId}
+                  onChange={(e) => updateAuthor(index, e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand bg-white"
+                >
+                  <option value="">Select Author...</option>
+                  {authors.map((author) => (
+                    <option key={author.id} value={author.id}>{author.name}</option>
+                  ))}
+                </select>
+                {authorIds.length > 1 && (
+                  <button 
+                    type="button" 
+                    onClick={() => removeAuthor(index)}
+                    className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-md transition-colors shrink-0"
+                    title="Remove author"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            ))}
           </div>
 
           <div className="space-y-2">

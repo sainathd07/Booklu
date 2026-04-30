@@ -1,6 +1,7 @@
 import { createClient } from "@/utils/supabase/server";
 import Link from "next/link";
 import { Plus, Edit, Trash2 } from "lucide-react";
+import { formatBookAuthors, authorSelectQuery } from "@/utils/author";
 
 export default async function AdminBooks({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const params = await searchParams;
@@ -11,7 +12,7 @@ export default async function AdminBooks({ searchParams }: { searchParams: Promi
 
   let booksQuery = supabase
     .from("books")
-    .select("*, author:authors(name), publisher:publishers(name)")
+    .select(`*, ${authorSelectQuery}, publisher:publishers(name)`)
     .order("created_at", { ascending: false });
 
   if (safeQ) {
@@ -92,7 +93,7 @@ export default async function AdminBooks({ searchParams }: { searchParams: Promi
                       </div>
                     </td>
                     <td className="py-3 px-4 text-xs text-gray-600">{book.isbn || "—"}</td>
-                    <td className="py-3 px-4 text-sm text-gray-700">{book.author?.name || '—'}</td>
+                    <td className="py-3 px-4 text-sm text-gray-700">{formatBookAuthors(book)}</td>
                     <td className="py-3 px-4 text-sm text-gray-700">{book.publisher?.name || '—'}</td>
                     <td className="py-3 px-4">
                       {book.is_featured ? (

@@ -5,6 +5,7 @@ import ProfileCard from "./ProfileCard";
 import { createClient } from "@/utils/supabase/server";
 import { redirect } from "next/navigation";
 import { getBookUrl } from "@/utils/bookUrl";
+import { formatBookAuthors, authorSelectQuery } from "@/utils/author";
 
 export default async function ProfilePage() {
   const supabase = await createClient();
@@ -27,7 +28,7 @@ export default async function ProfilePage() {
 
   const { data: bookshelves } = await supabase
     .from('bookshelves')
-    .select('status, created_at, book:books(id, title, cover_image_url, author:authors(name))')
+    .select(`status, created_at, book:books(id, title, cover_image_url, ${authorSelectQuery})`)
     .eq('user_id', user.id);
 
   const { data: reviews } = await supabase
@@ -49,7 +50,7 @@ export default async function ProfilePage() {
     return filtered.map((b: any) => ({
       id: b.book.id,
       title: b.book.title,
-      author: b.book.author?.name || 'Unknown',
+      author: formatBookAuthors(b.book),
       cover_image_url: b.book.cover_image_url
     }));
   };

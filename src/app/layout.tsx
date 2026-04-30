@@ -5,6 +5,7 @@ import NavbarServer from "@/components/NavbarServer";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Suspense } from "react";
+import { Analytics } from "@vercel/analytics/next";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -37,6 +38,7 @@ export default function RootLayout({
         </Suspense>
         {children}
         <Footer />
+        <Analytics />
       </body>
     </html>
   );

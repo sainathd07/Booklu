@@ -2,6 +2,7 @@ import { createClient } from "@/utils/supabase/server";
 import { Search } from "lucide-react";
 import BookSlider from "@/components/BookSlider";
 import PromotionSection from "@/components/PromotionSection";
+import { formatBookAuthors, authorSelectQuery } from "@/utils/author";
 
 export default async function Genres({ searchParams }: { searchParams: { q?: string } }) {
   const params = await searchParams;
@@ -44,7 +45,7 @@ export default async function Genres({ searchParams }: { searchParams: { q?: str
     filteredGenres.map(async (genre) => {
       const { data } = await supabase
         .from('books')
-        .select('id, title, cover_image_url, author:authors(name)')
+        .select(`id, title, cover_image_url, ${authorSelectQuery}`)
         .contains('genre', [genre])
         .limit(10);
       return { genre, books: data || [] };
@@ -98,7 +99,7 @@ export default async function Genres({ searchParams }: { searchParams: { q?: str
                 books={books.map(b => ({
                   id: b.id,
                   title: b.title,
-                  author: (Array.isArray(b.author) ? b.author[0] : b.author)?.name || 'Unknown',
+                  author: formatBookAuthors(b),
                   cover_image_url: b.cover_image_url
                 }))}
               />

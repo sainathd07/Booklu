@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
   const { data: book } = await supabase
     .from("books")
-    .select("id, title, description, cover_image_url, author:authors(name)")
+    .select("id, title, description, cover_image_url, author:authors!books_author_id_fkey(name), book_authors(authors!book_authors_author_id_fkey(id, name))")
     .eq("id", id)
     .maybeSingle();
 
@@ -28,7 +28,16 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     };
   }
 
-  const authorName = (book.author as any)?.name || "Unknown Author";
+  let bookAuthors = [];
+  if (book.book_authors && Array.isArray(book.book_authors) && book.book_authors.length > 0) {
+    bookAuthors = book.book_authors.map((ba: any) => ba.authors).filter(Boolean);
+  } else if (book.author) {
+    bookAuthors = [book.author];
+  }
+
+  const authorName = bookAuthors.length > 0 
+    ? bookAuthors.map((a: any) => a.name).join(", ") 
+    : "Unknown Author";
   const title = `${book.title} by ${authorName} | Booklu`;
   const description =
     (book.description || "").trim() ||
@@ -68,7 +77,8 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
     .from('books')
     .select(`
       *,
-      author:authors(name, bio),
+      author:authors!books_author_id_fkey(name, bio),
+      book_authors(authors!book_authors_author_id_fkey(id, name, bio)),
       publisher:publishers(name)
     `)
     .eq('id', id)
@@ -76,6 +86,14 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
 
   if (error || !book) {
     notFound();
+  }
+
+  let bookAuthors = [];
+  if (book.book_authors && Array.isArray(book.book_authors) && book.book_authors.length > 0) {
+    bookAuthors = book.book_authors.map((ba: any) => ba.authors).filter(Boolean);
+  } else if (book.author) {
+    // Fallback if migration hasn't run or book wasn't migrated
+    bookAuthors = [{ id: book.author_id, ...book.author }];
   }
 
   // Parallelize all remaining queries
@@ -100,9 +118,9 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
     user ? supabase.from('book_recommendations').select('*', { count: 'exact', head: true }).eq('user_id', user.id).eq('book_id', id) : Promise.resolve({ count: 0 }),
     supabase.from('book_recommendations').select('*', { count: 'exact', head: true }).eq('book_id', id),
     supabase.from("book_news_items").select("id, title, body, source_url, sort_order").eq("book_id", id).order("sort_order", { ascending: true }),
-    book.author_id ? supabase.from("books").select("id, title, cover_image_url, author:authors(name)").eq("author_id", book.author_id).neq("id", id).order("created_at", { ascending: false }).limit(12) : Promise.resolve({ data: null }),
-    book.publisher_id ? supabase.from("books").select("id, title, cover_image_url, author:authors(name)").eq("publisher_id", book.publisher_id).neq("id", id).order("created_at", { ascending: false }).limit(12) : Promise.resolve({ data: null }),
-    (Array.isArray(book.genre) && book.genre.length > 0) ? supabase.from("books").select("id, title, cover_image_url, author:authors(name)").overlaps("genre", book.genre).neq("id", id).order("created_at", { ascending: false }).limit(20) : Promise.resolve({ data: null })
+    book.author_id ? supabase.from("books").select("id, title, cover_image_url, author:authors!books_author_id_fkey(name), book_authors(authors!book_authors_author_id_fkey(name))").eq("author_id", book.author_id).neq("id", id).order("created_at", { ascending: false }).limit(12) : Promise.resolve({ data: null }),
+    book.publisher_id ? supabase.from("books").select("id, title, cover_image_url, author:authors!books_author_id_fkey(name), book_authors(authors!book_authors_author_id_fkey(name))").eq("publisher_id", book.publisher_id).neq("id", id).order("created_at", { ascending: false }).limit(12) : Promise.resolve({ data: null }),
+    (Array.isArray(book.genre) && book.genre.length > 0) ? supabase.from("books").select("id, title, cover_image_url, author:authors!books_author_id_fkey(name), book_authors(authors!book_authors_author_id_fkey(name))").overlaps("genre", book.genre).neq("id", id).order("created_at", { ascending: false }).limit(20) : Promise.resolve({ data: null })
   ]);
 
   // Process reviews
@@ -162,12 +180,21 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
     });
   }
 
-  const formattedSimilarBooks = similarBooks.slice(0, 12).map((b) => ({
-    id: b.id,
-    title: b.title,
-    author: b.author?.name || "Unknown",
-    cover_image_url: b.cover_image_url,
-  }));
+  const formattedSimilarBooks = similarBooks.slice(0, 12).map((b) => {
+    let similarBookAuthors = [];
+    if (b.book_authors && Array.isArray(b.book_authors) && b.book_authors.length > 0) {
+      similarBookAuthors = b.book_authors.map((ba: any) => ba.authors).filter(Boolean);
+    } else if (b.author) {
+      similarBookAuthors = [b.author];
+    }
+    
+    return {
+      id: b.id,
+      title: b.title,
+      author: similarBookAuthors.length > 0 ? similarBookAuthors.map((a: any) => a.name).join(", ") : "Unknown",
+      cover_image_url: b.cover_image_url,
+    };
+  });
 
   const prettyFormat =
     Array.isArray(book.available_formats) && book.available_formats.length > 0
@@ -272,18 +299,27 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
 
                 <div className="mt-4 flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:items-center sm:gap-4">
                   <div className="flex flex-col gap-1 min-w-0 flex-1 items-center sm:items-start">
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-foreground/45 text-center sm:text-left">Author</span>
-                    {book.author_id ? (
-                      <Link
-                        href={`/author/${book.author_id}`}
-                        className="group inline-flex w-fit max-w-full items-center gap-1.5 rounded-full border border-[#8A3B43]/25 bg-white pl-3 pr-2 py-2 text-left text-sm font-semibold text-[#8A3B43] shadow-sm transition-all hover:border-[#8A3B43]/55 hover:bg-[#8A3B43]/5 hover:shadow-md"
-                      >
-                        <span className="truncate">{book.author?.name || "Unknown Author"}</span>
-                        <ChevronRight className="h-4 w-4 shrink-0 text-[#8A3B43]/70 transition-transform group-hover:translate-x-0.5" aria-hidden />
-                      </Link>
-                    ) : (
-                      <span className="text-sm font-semibold text-foreground/80">{book.author?.name || "Unknown Author"}</span>
-                    )}
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-foreground/45 text-center sm:text-left">
+                      {bookAuthors.length > 1 ? "Authors" : "Author"}
+                    </span>
+                    <div className="flex flex-wrap gap-2 justify-center sm:justify-start">
+                      {bookAuthors.length > 0 ? (
+                        bookAuthors.map((author: any, idx: number) => author.id ? (
+                          <Link
+                            key={author.id}
+                            href={`/author/${author.id}`}
+                            className="group inline-flex w-fit max-w-full items-center gap-1.5 rounded-full border border-[#8A3B43]/25 bg-white pl-3 pr-2 py-2 text-left text-sm font-semibold text-[#8A3B43] shadow-sm transition-all hover:border-[#8A3B43]/55 hover:bg-[#8A3B43]/5 hover:shadow-md"
+                          >
+                            <span className="truncate">{author.name || "Unknown Author"}</span>
+                            <ChevronRight className="h-4 w-4 shrink-0 text-[#8A3B43]/70 transition-transform group-hover:translate-x-0.5" aria-hidden />
+                          </Link>
+                        ) : (
+                          <span key={idx} className="text-sm font-semibold text-foreground/80">{author.name || "Unknown Author"}</span>
+                        ))
+                      ) : (
+                        <span className="text-sm font-semibold text-foreground/80">Unknown Author</span>
+                      )}
+                    </div>
                   </div>
                   <div className="flex flex-col gap-1 min-w-0 flex-1 items-center sm:items-start">
                     <span className="text-[10px] font-bold uppercase tracking-widest text-foreground/45 text-center sm:text-left">Publisher</span>

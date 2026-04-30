@@ -17,11 +17,26 @@ export default async function AuthorProfilePage({ params }: { params: Promise<{ 
     notFound();
   }
 
-  const { data: books } = await supabase
+  // Fetch book IDs from junction table
+  const { data: authorBooksData, error: abError } = await supabase
+    .from("book_authors")
+    .select("book_id")
+    .eq("author_id", id);
+
+  const bookIds = (!abError && authorBooksData) ? authorBooksData.map((ab) => ab.book_id) : [];
+
+  let query = supabase
     .from("books")
     .select("id, title, cover_image_url, release_year, language")
-    .eq("author_id", id)
     .order("created_at", { ascending: false });
+
+  if (bookIds.length > 0) {
+    query = query.or(`id.in.(${bookIds.join(",")}),author_id.eq.${id}`);
+  } else {
+    query = query.eq("author_id", id);
+  }
+
+  const { data: books } = await query;
 
   const bookCount = books?.length ?? 0;
 

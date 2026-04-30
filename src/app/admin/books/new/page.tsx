@@ -164,6 +164,7 @@ export default async function NewBookPage({
         authors={authors || []}
         publishers={publishers || []}
         customSections={customSections || []}
+        initialAuthorIds={fromSubmissionId && prefillBook?.author_id ? [prefillBook.author_id as string] : []}
       />
     </div>
   );

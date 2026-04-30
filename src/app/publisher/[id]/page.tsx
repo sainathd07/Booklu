@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ChevronLeft, Building2, Globe } from "lucide-react";
 import { getBookUrl } from "@/utils/bookUrl";
 import { FaFacebook, FaInstagram, FaTwitter, FaYoutube } from "react-icons/fa";
+import { formatBookAuthors, authorSelectQuery } from "@/utils/author";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,7 @@ export default async function PublisherProfilePage({ params }: { params: Promise
 
   const { data: books } = await supabase
     .from("books")
-    .select("id, title, cover_image_url, release_year, language, author:authors(name)")
+    .select(`id, title, cover_image_url, release_year, language, ${authorSelectQuery}`)
     .eq("publisher_id", id)
     .order("created_at", { ascending: false });
 
@@ -144,7 +145,7 @@ export default async function PublisherProfilePage({ params }: { params: Promise
                       {book.title}
                     </h3>
                     <p className="text-[10px] text-muted mt-1 font-medium line-clamp-1">
-                      {[book.author?.name, book.release_year, book.language].filter(Boolean).join(" · ")}
+                      {[formatBookAuthors(book), book.release_year, book.language].filter(Boolean).join(" · ")}
                     </p>
                   </div>
                 </Link>

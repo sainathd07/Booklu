@@ -17,6 +17,21 @@ export default async function EditBookPage({ params }: { params: Promise<{ id: s
   const { data: authors } = await supabase.from("authors").select("id, name").order("name");
   const { data: publishers } = await supabase.from("publishers").select("id, name").order("name");
 
+  // Fetch multiple authors
+  let initialAuthorIds: string[] = [];
+  const { data: bookAuthorsData, error: authorError } = await supabase
+    .from("book_authors")
+    .select("author_id")
+    .eq("book_id", id);
+    
+  if (!authorError && bookAuthorsData) {
+    initialAuthorIds = bookAuthorsData.map((a) => a.author_id);
+  }
+  
+  if (initialAuthorIds.length === 0 && book.author_id) {
+    initialAuthorIds = [book.author_id];
+  }
+
   // Fetch custom sections
   const { data: customSections } = await supabase
     .from("home_sections")
@@ -57,6 +72,7 @@ export default async function EditBookPage({ params }: { params: Promise<{ id: s
         customSections={customSections || []}
         initialSelectedSections={selectedSections}
         initialNewsItems={initialNewsItems}
+        initialAuthorIds={initialAuthorIds}
       />
     </div>
   );

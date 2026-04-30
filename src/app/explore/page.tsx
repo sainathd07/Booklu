@@ -3,6 +3,7 @@ import Link from "next/link";
 import { createClient } from "@/utils/supabase/server";
 import PromotionSection from "@/components/PromotionSection";
 import { getBookUrl } from "@/utils/bookUrl";
+import { formatBookAuthors, authorSelectQuery } from "@/utils/author";
 
 export default async function Explore({ searchParams }: { searchParams: { q?: string, genre?: string, language?: string, year?: string, page?: string } }) {
   const params = await searchParams;
@@ -48,7 +49,7 @@ export default async function Explore({ searchParams }: { searchParams: { q?: st
   const offset = (currentPage - 1) * limit;
 
   // We can build the query based on search parameters
-  let query = supabase.from('books').select('*, author:authors(name)', { count: 'exact' });
+  let query = supabase.from('books').select(`*, ${authorSelectQuery}`, { count: 'exact' });
 
   if (params.q) {
     query = query.ilike('title', `%${params.q}%`);
@@ -159,7 +160,7 @@ export default async function Explore({ searchParams }: { searchParams: { q?: st
                     )}
                   </div>
                   <h3 className="font-bold text-xs md:text-sm leading-tight text-foreground mb-1 truncate group-hover:text-brand transition-colors">{book.title}</h3>
-                  <p className="text-[10px] md:text-xs text-muted truncate">{book.author?.name || "Unknown Author"}</p>
+                  <p className="text-[10px] md:text-xs text-muted truncate">{formatBookAuthors(book)}</p>
                 </Link>
               ))}
             </div>
