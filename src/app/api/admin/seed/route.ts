@@ -15,6 +15,18 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Unauthorized: You must be logged in to seed books." }, { status: 401 });
     }
 
+    // Verify the user is an admin
+    const { data: userData, error: userError } = await supabase
+      .from("users")
+      .select("role")
+      .eq("id", user.id)
+      .single();
+
+    if (userError || userData?.role !== "admin") {
+      console.error("Seeder error: User is not an admin");
+      return NextResponse.json({ error: "Forbidden: Only admins can seed books." }, { status: 403 });
+    }
+
     if (!book.title) {
       return NextResponse.json({ error: "Book title is required" }, { status: 400 });
     }
