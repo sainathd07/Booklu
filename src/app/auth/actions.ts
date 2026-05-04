@@ -43,8 +43,7 @@ export async function signup(formData: FormData) {
     redirect(`/signup?error=${encodeURIComponent(error.message)}`)
   }
 
-  revalidatePath('/', 'layout')
-  redirect('/')
+  redirect('/login?message=Please check your email to confirm your account before logging in.')
 }
 
 export async function logout() {
