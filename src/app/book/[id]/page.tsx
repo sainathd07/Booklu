@@ -43,7 +43,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     (book.description || "").trim() ||
     `Discover ${book.title} by ${authorName} on Booklu. Read details, reviews, and recommendations.`;
 
-  const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://booklu.vercel.app").replace(/\/$/, "");
+  const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://booklu.in").replace(/\/$/, "");
   const pageUrl = `${baseUrl}/book/${book.id}`;
 
   return {
