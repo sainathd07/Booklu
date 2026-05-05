@@ -1,7 +1,8 @@
 import { createClient } from "@/utils/supabase/server";
 import Link from "next/link";
-import { Plus, Edit, Trash2 } from "lucide-react";
+import { Plus, Edit } from "lucide-react";
 import { formatBookAuthors, authorSelectQuery } from "@/utils/author";
+import DeleteBookButton from "./DeleteBookButton";
 
 export default async function AdminBooks({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const params = await searchParams;
@@ -110,9 +111,7 @@ export default async function AdminBooks({ searchParams }: { searchParams: Promi
                       <Link href={`/admin/books/${book.id}/edit`} className="inline-flex items-center justify-center w-8 h-8 rounded-md text-gray-500 hover:text-blue-600 hover:bg-blue-50 transition-colors">
                         <Edit className="w-4 h-4" />
                       </Link>
-                      <button className="inline-flex items-center justify-center w-8 h-8 rounded-md text-gray-500 hover:text-red-600 hover:bg-red-50 transition-colors">
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      <DeleteBookButton bookId={book.id} />
                     </td>
                   </tr>
                 ))
