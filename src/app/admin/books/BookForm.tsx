@@ -202,24 +202,26 @@ export default function BookForm({
         if (newBook) bookId = newBook.id;
       }
 
-      // Handle custom sections mapping
+      // Handle custom sections: only insert/remove deltas so `added_at` is preserved for unchanged links
       if (bookId && customSections.length > 0) {
-        // First delete existing mappings for this book
-        await supabase
-          .from("book_sections")
-          .delete()
-          .eq("book_id", bookId);
+        const previous = new Set(initialSelectedSections);
+        const current = new Set(selectedSections);
+        const toRemove = initialSelectedSections.filter((id) => !current.has(id));
+        const toAdd = selectedSections.filter((id) => !previous.has(id));
 
-        // Insert new mappings
-        if (selectedSections.length > 0) {
-          const sectionInserts = selectedSections.map(sectionId => ({
-            book_id: bookId,
-            section_id: sectionId
-          }));
-          
-          await supabase
+        if (toRemove.length > 0) {
+          const { error: secDelErr } = await supabase
             .from("book_sections")
-            .insert(sectionInserts);
+            .delete()
+            .eq("book_id", bookId)
+            .in("section_id", toRemove);
+          if (secDelErr) throw secDelErr;
+        }
+        if (toAdd.length > 0) {
+          const { error: secInsErr } = await supabase.from("book_sections").insert(
+            toAdd.map((sectionId) => ({ book_id: bookId, section_id: sectionId }))
+          );
+          if (secInsErr) throw secInsErr;
         }
       }
 

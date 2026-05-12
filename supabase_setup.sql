@@ -18,8 +18,12 @@ CREATE TABLE IF NOT EXISTS home_sections (
 CREATE TABLE IF NOT EXISTS book_sections (
   book_id uuid REFERENCES books(id) ON DELETE CASCADE,
   section_id uuid REFERENCES home_sections(id) ON DELETE CASCADE,
+  added_at timestamp with time zone DEFAULT now(),
   PRIMARY KEY (book_id, section_id)
 );
+
+ALTER TABLE book_sections
+ADD COLUMN IF NOT EXISTS added_at timestamp with time zone DEFAULT now();
 
 -- 4. Create table for User Recommendations (Likes)
 CREATE TABLE IF NOT EXISTS book_recommendations (

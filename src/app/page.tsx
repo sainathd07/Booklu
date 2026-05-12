@@ -126,7 +126,7 @@ async function DynamicSection({ section }: { section: any }) {
     const { data } = await executeBooksQuery(
       supabase,
       `*, ${authorSelectQuery}`,
-      (query) => query.eq("is_featured", true).limit(10),
+      (query) => query.eq("is_featured", true).order("created_at", { ascending: false }),
       "featured"
     );
     books = data || [];
@@ -134,22 +134,30 @@ async function DynamicSection({ section }: { section: any }) {
     const { data } = await executeBooksQuery(
       supabase,
       `*, ${authorSelectQuery}`,
-      (query) => query.eq("is_latest_arrival", true).order("created_at", { ascending: false }).limit(10),
+      (query) => query.eq("is_latest_arrival", true).order("created_at", { ascending: false }),
       "latest"
     );
     books = data || [];
   } else if (section.type === 'manual_custom') {
-    const { data: mappings, error: mapErr } = await supabase.from('book_sections').select('book_id').eq('section_id', section.id);
+    const { data: mappings, error: mapErr } = await supabase
+      .from('book_sections')
+      .select('book_id')
+      .eq('section_id', section.id)
+      .order('added_at', { ascending: false, nullsFirst: false });
     if (mapErr) console.error("Error fetching mappings:", mapErr);
     if (mappings && mappings.length > 0) {
       const bookIds = mappings.map((m: any) => m.book_id);
       const { data } = await executeBooksQuery(
         supabase,
         `*, ${authorSelectQuery}`,
-        (query) => query.in("id", bookIds).limit(10),
+        (query) => query.in("id", bookIds),
         "custom books"
       );
-      books = data || [];
+      const fetched = data || [];
+      const order = new Map(bookIds.map((id: string, i: number) => [id, i]));
+      books = [...fetched].sort(
+        (a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0)
+      );
     }
   } else if (section.type === 'dynamic_top_rated') {
     const { data } = await executeBooksQuery(
@@ -164,7 +172,7 @@ async function DynamicSection({ section }: { section: any }) {
           ? b.reviews.reduce((acc: number, r: any) => acc + r.rating, 0) / b.reviews.length 
           : 0;
         return { ...b, avgRating: avg };
-      }).sort((a: any, b: any) => b.avgRating - a.avgRating).slice(0, 10);
+      }).sort((a: any, b: any) => b.avgRating - a.avgRating).slice(0, 25);
     }
   } else if (section.type === 'dynamic_top_reviewed') {
     const { data } = await executeBooksQuery(
@@ -174,7 +182,7 @@ async function DynamicSection({ section }: { section: any }) {
       "top reviewed"
     );
     if (data) {
-      books = data.sort((a: any, b: any) => (b.reviews?.length || 0) - (a.reviews?.length || 0)).slice(0, 10);
+      books = data.sort((a: any, b: any) => (b.reviews?.length || 0) - (a.reviews?.length || 0)).slice(0, 25);
     }
   } else if (section.type === 'dynamic_user_recommended') {
     const { data } = await executeBooksQuery(
@@ -184,7 +192,7 @@ async function DynamicSection({ section }: { section: any }) {
       "user recommended"
     );
     if (data) {
-      books = data.sort((a: any, b: any) => (b.book_recommendations?.length || 0) - (a.book_recommendations?.length || 0)).slice(0, 10);
+      books = data.sort((a: any, b: any) => (b.book_recommendations?.length || 0) - (a.book_recommendations?.length || 0)).slice(0, 25);
     }
   }
 
