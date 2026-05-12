@@ -295,13 +295,13 @@ async function HeroImage() {
   if (heroImage?.image_url) {
     return (
       <Wrapper>
-        <Image 
-          src={heroImage.image_url} 
-          alt="Home hero visual" 
+        <Image
+          src={heroImage.image_url}
+          alt="Home hero visual"
           fill
-          className="object-cover" 
+          className="object-contain object-center"
           priority
-          sizes="(max-width: 768px) 100vw, 560px"
+          sizes="(max-width: 768px) 100vw, 576px"
           unoptimized={shouldUnoptimizeImage(heroImage.image_url)}
         />
       </Wrapper>
