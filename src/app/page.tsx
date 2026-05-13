@@ -343,11 +343,13 @@ export default function Home() {
           <div className="flex-1 flex justify-center md:justify-end mt-4 md:mt-0 relative w-full max-w-xl mx-auto md:mx-0">
             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[280px] h-[280px] bg-[#8A3B43]/5 rounded-full blur-3xl -z-10"></div>
             
-            <div className="bg-[#8A3B43] rounded-[2rem] p-3 md:p-4 w-full h-[260px] sm:h-[300px] md:h-[340px] lg:h-[380px] relative shadow-2xl transform rotate-1 hover:rotate-0 transition-transform duration-500">
-              <div className="bg-hero w-full h-full rounded-[1.25rem] border-4 border-white/10 relative overflow-hidden">
-                <Suspense fallback={<HeroImageSkeleton />}>
-                  <HeroImage />
-                </Suspense>
+            <div className="bg-[#8A3B43] rounded-[2rem] p-3 md:p-4 w-full relative shadow-2xl transform rotate-1 hover:rotate-0 transition-transform duration-500">
+              <div className="bg-hero relative w-full min-h-0 aspect-[11/7] rounded-[1.25rem] ring-4 ring-inset ring-white/10">
+                <div className="absolute inset-0 overflow-hidden rounded-[1.25rem]">
+                  <Suspense fallback={<HeroImageSkeleton />}>
+                    <HeroImage />
+                  </Suspense>
+                </div>
               </div>
             </div>
           </div>

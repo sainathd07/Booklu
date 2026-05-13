@@ -115,7 +115,7 @@ export default function HeroMediaForm({
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand"
             />
             <p className="text-[11px] text-gray-500">
-              This image appears in the right-side hero mockup on the homepage.
+              This image appears in the right-side hero mockup on the homepage. The frame uses an 11:7 aspect ratio (for example 1100×700); matching that ratio avoids empty bands at the edges.
             </p>
           </div>
         </div>
